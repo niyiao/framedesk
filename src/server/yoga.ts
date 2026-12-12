@@ -1,14 +1,9 @@
-import { createSchema, createYoga } from "graphql-yoga";
+import { createYoga } from "graphql-yoga";
 import { readDb } from "./db";
 import { type GraphQLContext, resolvers } from "./resolvers";
-import { typeDefs } from "./schema";
+import { schema } from "./schema";
 
 type ServerContext = Record<string, unknown>;
-
-const schema = createSchema<ServerContext & GraphQLContext>({
-  resolvers,
-  typeDefs,
-});
 
 const graphiqlDefaultQuery = /* GraphQL */ `
   query WorkspaceOverview {

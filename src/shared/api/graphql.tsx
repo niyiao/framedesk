@@ -4,32 +4,36 @@ import { UrqlProvider } from "@urql/next";
 import { useMemo } from "react";
 import type { OperationContext, SSRExchange } from "urql";
 import { cacheExchange, createClient, fetchExchange, ssrExchange } from "urql";
+import { executeExchange } from "@urql/exchange-execute";
 
 import { simFetch } from "./sim-fetch";
+import { schema } from "@/server/schema";
 
-const isServer = typeof window === "undefined";
-
-const gqlUrl = isServer
-  ? `http://127.0.0.1:${process.env.PORT ?? 3000}/api/gql`
-  : "/api/gql";
+const isSsr = typeof window === "undefined";
 
 export const DEFAULT_QUERY_CONTEXT = {
-  requestPolicy: "cache-first",
+  requestPolicy: "cache-and-network",
 } as const satisfies Partial<OperationContext>;
 
 export function GraphqlProvider({ children }: { children: React.ReactNode }) {
   const [client, ssr] = useMemo(() => {
-    const ssr: SSRExchange = ssrExchange({ isClient: !isServer });
+    const ssr: SSRExchange = ssrExchange({ isClient: !isSsr });
     const client = createClient({
-      url: gqlUrl,
+      url: "/api/gql",
       preferGetMethod: false,
       // dev-only fault injection for the failure-scenario demos; server-side
       // rendering and production builds use the platform fetch untouched
       fetch:
-        isServer || process.env.NODE_ENV !== "development"
-          ? undefined
-          : simFetch,
-      exchanges: [cacheExchange, ssr, fetchExchange],
+        isSsr || process.env.NODE_ENV !== "development" ? undefined : simFetch,
+      exchanges: [
+        cacheExchange,
+        ssr,
+        isSsr
+          ? executeExchange({
+              schema,
+            })
+          : fetchExchange,
+      ],
       suspense: true,
     });
     return [client, ssr] as const;

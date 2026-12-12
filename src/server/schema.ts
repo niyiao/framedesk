@@ -1,4 +1,6 @@
 import { GraphQLScalarType, Kind } from "graphql";
+import { createSchema } from "graphql-yoga";
+import { GraphQLContext, resolvers } from "./resolvers";
 
 export const typeDefs = /* GraphQL */ `
   scalar DateTime
@@ -104,4 +106,11 @@ export const DateTimeScalar = new GraphQLScalarType({
     }
     return toIsoString(ast.value);
   },
+});
+
+type ServerContext = Record<string, unknown>;
+
+export const schema = createSchema<ServerContext & GraphQLContext>({
+  resolvers,
+  typeDefs,
 });
