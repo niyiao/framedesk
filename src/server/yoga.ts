@@ -1,6 +1,6 @@
 import { createYoga } from "graphql-yoga";
 import { readDb } from "./db";
-import { type GraphQLContext, resolvers } from "./resolvers";
+import type { GraphQLContext } from "./resolvers";
 import { schema } from "./schema";
 
 type ServerContext = Record<string, unknown>;

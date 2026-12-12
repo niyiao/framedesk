@@ -1,6 +1,5 @@
-import { GraphQLError } from "graphql";
+import { GraphQLError, GraphQLScalarType, Kind } from "graphql";
 import { writeDbRecord } from "./jsonbin";
-import { DateTimeScalar } from "./schema";
 import {
   type ContentItem,
   type DB,
@@ -12,6 +11,32 @@ import {
 } from "./types";
 
 export type GraphQLContext = { db: DB };
+
+function toIsoString(value: unknown): string {
+  if (typeof value !== "string" || Number.isNaN(Date.parse(value))) {
+    throw new Error(
+      `DateTime must be an ISO 8601 string, received: ${JSON.stringify(value)}`,
+    );
+  }
+  return value;
+}
+
+// lives here rather than in schema.ts so resolvers never imports from the
+// schema module — the cycle puts the scalar in its TDZ during app boot
+export const DateTimeScalar = new GraphQLScalarType({
+  name: "DateTime",
+  description: "ISO 8601 date-time string",
+  coerceOutputValue: toIsoString,
+  coerceInputValue: toIsoString,
+  coerceInputLiteral: (ast) => {
+    if (ast.kind !== Kind.STRING) {
+      throw new Error(
+        `DateTime must be a string literal, received kind: ${ast.kind}`,
+      );
+    }
+    return toIsoString(ast.value);
+  },
+});
 
 export const resolvers = {
   DateTime: DateTimeScalar,

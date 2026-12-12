@@ -1,6 +1,5 @@
-import { GraphQLScalarType, Kind } from "graphql";
 import { createSchema } from "graphql-yoga";
-import { GraphQLContext, resolvers } from "./resolvers";
+import { type GraphQLContext, resolvers } from "./resolvers";
 
 export const typeDefs = /* GraphQL */ `
   scalar DateTime
@@ -83,30 +82,6 @@ export const typeDefs = /* GraphQL */ `
     updateWorkspaceRole(id: ID!, role: Role!): Workspace!
   }
 `;
-
-function toIsoString(value: unknown): string {
-  if (typeof value !== "string" || Number.isNaN(Date.parse(value))) {
-    throw new Error(
-      `DateTime must be an ISO 8601 string, received: ${JSON.stringify(value)}`,
-    );
-  }
-  return value;
-}
-
-export const DateTimeScalar = new GraphQLScalarType({
-  name: "DateTime",
-  description: "ISO 8601 date-time string",
-  coerceOutputValue: toIsoString,
-  coerceInputValue: toIsoString,
-  coerceInputLiteral: (ast) => {
-    if (ast.kind !== Kind.STRING) {
-      throw new Error(
-        `DateTime must be a string literal, received kind: ${ast.kind}`,
-      );
-    }
-    return toIsoString(ast.value);
-  },
-});
 
 type ServerContext = Record<string, unknown>;
 
