@@ -21,6 +21,7 @@ const graphiqlDefaultQuery = /* GraphQL */ `
       items {
         title
         thumbnail
+        contentType
         publicationStatus
         visibility
         lastUpdated

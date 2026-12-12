@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "db:reset": "sh scripts/reset-jsonbin.sh"
   },
   "dependencies": {
     "@graphql-typed-document-node/core": "^3.2.0",

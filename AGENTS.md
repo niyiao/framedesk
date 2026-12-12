@@ -33,14 +33,15 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Hotpaths
 
-- `src/proxy.ts` — Next 16 proxy minting `framedesk-session` on first load and forwarding it, so RSC, `/api/gql`, and GraphiQL share one session.
 - `src/app/api/gql/route.ts` — `graphql-yoga` route handler + GraphiQL.
-- `src/app/workspaces/[workspaceId]/page.tsx` — thin RSC route preloading workspaces via `getServerUrqlClient` (`yoga.fetch`).
-- `src/server/` — `seed.ts` (`@ngneat/falso`), `thumbnails.ts` (SVG data URIs), `db.ts` (session-scoped Map + optional JSON persistence), `schema.ts`, `yoga.ts`.
-- `src/shared/graphql/` — `types.ts`, `documents.ts` (`TypedDocumentNode`), `simFetch.ts`, `exchanges.ts` (`permissionDriftExchange`), `urqlClient.ts`, `UrqlAppProvider.tsx`, `urqlServer.ts`, `errors.ts`.
-- `src/shared/store/simStore.ts` — client-only Zustand store (theme, simulation toggles, spoofed roles, uncertain publishes).
-- `src/shared/components/ui/` — shadcn/Radix UI primitives.
-- `src/modules/` — `workspaces`, `content`, `simulation`.
-- `src/shared/testing/` — Vitest setup + `createTestUrqlClient.ts` (`yoga.fetch` harness).
-- `e2e/` — Playwright specs (`core-features.spec.ts`, `failure-scenarios.spec.ts`, `video: "on"`).
-- Commands: `npm run dev`, `npm run build`, `npm run typecheck`, `npm run lint`, `npm run test`, `npm run test:e2e`.
+- `src/app/page.tsx` — `force-dynamic` redirect to the first seeded workspace.
+- `src/app/workspace/[wid]/page.tsx` — thin RSC route composing the `content-library` module.
+- `src/app/globals.css` — "Circo Minimal Dark" design tokens: `:root` vars + `@theme` mappings (palette, fonts, type scale, spacing, radii, motion).
+- `src/app/providers.tsx` — client providers boundary mounting the urql `GraphqlProvider`.
+- `src/server/` — `schema.ts` (+ `ContentType`/`failed` enums), `resolvers.ts`, `db.ts` (in-memory + jsonbin persistence with strict record validation), `jsonbin.ts`, `seed.ts` (`@ngneat/falso`), `types.ts`, `yoga.ts`.
+- `src/shared/api/graphql.tsx` — urql client (`preferGetMethod: false`) + `GraphqlProvider` + `DEFAULT_QUERY_CONTEXT`.
+- `src/shared/lib/utils.ts` — `cn` from `cn/config`, extended with the design system's custom `--text-*` font-size scale (so `text-label-sm` merges as a size, not a color).
+- `src/shared/ui/` — shadcn/Radix primitives: `button`, `badge`, `input`, `select`, `dropdown-menu`, `skeleton`.
+- `src/modules/content-library/` — the content listing page: `api/operations.ts` (typed urql documents), `lib/filters.ts` (filter parse/serialize + matching + time-ago), `hooks/use-content-filters.ts` (search-param-synced filters), `components/` (header, workspace switcher, filter bar, responsive card/list item, status badges, empty state).
+- `src/shared/testing/` — Vitest setup.
+- Commands: `npm run dev`, `npm run build`, `npm run typecheck`, `npm run lint`, `npm run test`, `npm run test:e2e`, `npm run db:reset`.

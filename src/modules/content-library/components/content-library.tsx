@@ -1,0 +1,185 @@
+"use client";
+
+import { TriangleAlert } from "lucide-react";
+import { useCallback, useMemo } from "react";
+import { useQuery } from "urql";
+import { DEFAULT_QUERY_CONTEXT } from "@/shared/api/graphql";
+import { Button } from "@/shared/ui/button";
+import { Skeleton } from "@/shared/ui/skeleton";
+import {
+  WorkspaceContentDocument,
+  WorkspacesDocument,
+} from "../api/operations";
+import { useContentFilters } from "../hooks/use-content-filters";
+import { applyContentFilters } from "../lib/filters";
+import { DEFAULT_CONTENT_FILTERS } from "../types";
+import { AppHeader } from "./app-header";
+import { ContentGrid } from "./content-grid";
+import { ContentList } from "./content-list";
+import { EmptyState } from "./empty-state";
+import { FilterBar } from "./filter-bar";
+import { WorkspaceSwitcher } from "./workspace-switcher";
+
+export function ContentLibrary({ workspaceId }: { workspaceId: string }) {
+  const [{ data: workspacesData, fetching: workspacesFetching }] = useQuery({
+    query: WorkspacesDocument,
+    context: DEFAULT_QUERY_CONTEXT,
+  });
+  const [
+    { data: contentData, fetching: contentFetching, error: contentError },
+    reexecuteContent,
+  ] = useQuery({
+    query: WorkspaceContentDocument,
+    variables: { workspaceId },
+    context: DEFAULT_QUERY_CONTEXT,
+  });
+
+  const workspaces = workspacesData?.workspaces ?? [];
+  const items = contentData?.workspace?.items ?? [];
+  const { filters, setFilters } = useContentFilters();
+  const filteredItems = useMemo(
+    () => applyContentFilters(items, filters),
+    [items, filters],
+  );
+
+  const handleClearFilters = useCallback(() => {
+    setFilters(DEFAULT_CONTENT_FILTERS);
+  }, [setFilters]);
+
+  const handleRetry = useCallback(() => {
+    reexecuteContent({ requestPolicy: "network-only" });
+  }, [reexecuteContent]);
+
+  return (
+    <div className="flex min-h-screen flex-col bg-surface">
+      <AppHeader
+        brandHref={`/workspace/${workspaceId}`}
+        switcher={
+          <WorkspaceSwitcher
+            workspaceId={workspaceId}
+            workspaces={workspaces}
+            loading={workspacesFetching}
+          />
+        }
+      />
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-lg px-md py-lg sm:px-lg sm:py-xl">
+        <div className="flex flex-col justify-between gap-sm border-b border-outline-variant pb-md sm:flex-row sm:items-end">
+          <div className="flex flex-col gap-xs">
+            <h1 className="font-display text-headline-lg text-balance text-on-surface">
+              Content library
+            </h1>
+            <p className="text-body-sm text-on-surface-variant">
+              Manage, publish, and distribute media assets across your active
+              workspace.
+            </p>
+          </div>
+        </div>
+
+        <FilterBar filters={filters} onFiltersChange={setFilters} />
+
+        {contentError ? (
+          <ContentError onRetry={handleRetry} />
+        ) : contentFetching && !contentData ? (
+          <ContentLoading />
+        ) : !contentData?.workspace ? (
+          <WorkspaceMissing onRetry={handleRetry} />
+        ) : (
+          <>
+            <p className="font-mono text-mono-sm tabular-nums text-on-surface-variant">
+              {filteredItems.length} shown · {items.length} total
+            </p>
+            {filteredItems.length === 0 ? (
+              <EmptyState onClearFilters={handleClearFilters} />
+            ) : (
+              <>
+                <div className="md:hidden">
+                  <ContentList
+                    items={filteredItems}
+                    workspaceId={workspaceId}
+                  />
+                </div>
+                <div className="hidden md:block">
+                  <ContentGrid
+                    items={filteredItems}
+                    workspaceId={workspaceId}
+                  />
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function ContentLoading() {
+  return (
+    <section aria-busy="true" aria-label="Loading content">
+      <div className="hidden grid-cols-2 gap-lg lg:grid-cols-3 md:grid">
+        {Array.from({ length: 6 }, (_, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: static placeholder tiles, never reordered
+          <Skeleton key={index} className="aspect-video rounded-md" />
+        ))}
+      </div>
+      <div className="flex flex-col divide-y divide-outline-variant border-y border-outline-variant md:hidden">
+        {Array.from({ length: 4 }, (_, index) => (
+          <div
+            // biome-ignore lint/suspicious/noArrayIndexKey: static placeholder rows, never reordered
+            key={index}
+            className="flex items-center justify-between gap-md py-md"
+          >
+            <div className="flex flex-1 flex-col gap-xs">
+              <Skeleton className="h-5 w-3/5" />
+              <Skeleton className="h-4 w-2/5" />
+              <Skeleton className="h-4 w-1/3" />
+            </div>
+            <Skeleton className="size-16 w-24 rounded" />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ContentError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="flex flex-col items-center gap-sm rounded-md border border-outline-variant bg-surface-container-low p-xl text-center">
+      <TriangleAlert
+        className="size-8 text-on-surface-variant"
+        aria-hidden="true"
+      />
+      <h2 className="font-display text-headline-md text-on-surface">
+        Couldn&apos;t load content
+      </h2>
+      <p className="max-w-md text-body-sm text-on-surface-variant">
+        Something went wrong while fetching this workspace. Check your
+        connection and try again.
+      </p>
+      <Button variant="secondary" className="mt-sm" onClick={onRetry}>
+        Retry
+      </Button>
+    </div>
+  );
+}
+
+function WorkspaceMissing({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="flex flex-col items-center gap-sm rounded-md border border-outline-variant bg-surface-container-low p-xl text-center">
+      <TriangleAlert
+        className="size-8 text-on-surface-variant"
+        aria-hidden="true"
+      />
+      <h2 className="font-display text-headline-md text-on-surface">
+        Workspace not found
+      </h2>
+      <p className="max-w-md text-body-sm text-on-surface-variant">
+        This workspace doesn&apos;t exist or you no longer have access to it.
+        Switch to another workspace from the header.
+      </p>
+      <Button variant="secondary" className="mt-sm" onClick={onRetry}>
+        Retry
+      </Button>
+    </div>
+  );
+}

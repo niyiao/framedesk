@@ -1,26 +1,172 @@
 @import "tailwindcss";
 
+/* framedesk — "Circo Minimal Dark" design tokens (dark-first, no light mode) */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* shadcn-style semantic aliases */
+  --background: #0a0a0b;
+  --foreground: #f5f5f7;
+  --card: #18181b;
+  --card-foreground: #f5f5f7;
+  --popover: #18181b;
+  --popover-foreground: #f5f5f7;
+  --primary: #f1f1f5;
+  --primary-foreground: #161616;
+  --secondary: #26262a;
+  --secondary-foreground: #f5f5f7;
+  --muted: #121214;
+  --muted-foreground: #a9a9b0;
+  --accent: #222226;
+  --accent-foreground: #f5f5f7;
+  --destructive: #e11d48;
+  --destructive-foreground: #ffffff;
+  --border: #26262a;
+  --input: #26262a;
+  --ring: #f1f1f5;
+
+  /* design-system named tokens */
+  --surface: #0a0a0b;
+  --surface-container-low: #121214;
+  --surface-container: #18181b;
+  --surface-container-high: #222226;
+  --on-surface: #f5f5f7;
+  --on-surface-variant: #a9a9b0;
+  --on-primary: #161616;
+  --on-secondary: #f5f5f7;
+  --outline: #3f3f46;
+  --outline-variant: #26262a;
+  --brand: #e11d48;
+  --on-brand: #ffffff;
+  --success: #14532d;
+  --on-success: #dcfce7;
+  --warning: #451a03;
+  --on-warning: #fef3c7;
+  --error: #7f1d1d;
+  --on-error: #fee2e2;
+  --info: #1e3a8a;
+  --on-info: #dbeafe;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-surface: var(--surface);
+  --color-surface-container-low: var(--surface-container-low);
+  --color-surface-container: var(--surface-container);
+  --color-surface-container-high: var(--surface-container-high);
+  --color-on-surface: var(--on-surface);
+  --color-on-surface-variant: var(--on-surface-variant);
+  --color-on-primary: var(--on-primary);
+  --color-on-secondary: var(--on-secondary);
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-success: var(--success);
+  --color-on-success: var(--on-success);
+  --color-warning: var(--warning);
+  --color-on-warning: var(--on-warning);
+  --color-error: var(--error);
+  --color-on-error: var(--on-error);
+  --color-info: var(--info);
+  --color-on-info: var(--on-info);
+
+  --font-display: var(--font-dm-sans), "DM Sans", sans-serif;
+  --font-sans: var(--font-geist-sans), "Geist", sans-serif;
+  --font-mono: var(--font-geist-mono), "Geist Mono", monospace;
+
+  --text-display-lg: 2.5rem;
+  --text-display-lg--line-height: 2.75rem;
+  --text-display-lg--letter-spacing: -0.025em;
+  --text-display-lg--font-weight: 600;
+  --text-display-lg-mobile: 1.75rem;
+  --text-display-lg-mobile--line-height: 2.125rem;
+  --text-display-lg-mobile--letter-spacing: -0.02em;
+  --text-display-lg-mobile--font-weight: 600;
+  --text-headline-lg: 1.5rem;
+  --text-headline-lg--line-height: 1.875rem;
+  --text-headline-lg--letter-spacing: -0.02em;
+  --text-headline-lg--font-weight: 600;
+  --text-headline-md: 1.125rem;
+  --text-headline-md--line-height: 1.5rem;
+  --text-headline-md--letter-spacing: -0.015em;
+  --text-headline-md--font-weight: 600;
+  --text-title-md: 0.9375rem;
+  --text-title-md--line-height: 1.375rem;
+  --text-title-md--letter-spacing: -0.01em;
+  --text-title-md--font-weight: 500;
+  --text-body-md: 0.875rem;
+  --text-body-md--line-height: 1.25rem;
+  --text-body-sm: 0.8125rem;
+  --text-body-sm--line-height: 1.125rem;
+  --text-label-lg: 0.875rem;
+  --text-label-lg--line-height: 1.25rem;
+  --text-label-lg--font-weight: 500;
+  --text-label-sm: 0.75rem;
+  --text-label-sm--line-height: 1rem;
+  --text-label-sm--letter-spacing: 0.01em;
+  --text-label-sm--font-weight: 500;
+  --text-mono-sm: 0.75rem;
+  --text-mono-sm--line-height: 1rem;
+
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-2xl: 48px;
+
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+  --transition-duration-state-change: 120ms;
+  --transition-duration-surface-enter: 200ms;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family:
+    var(--font-geist-sans), "Geist", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* radix popover/menu enter-exit motion (surface-enter: 200ms, state-change: 120ms) */
+@keyframes fd-content-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fd-content-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
