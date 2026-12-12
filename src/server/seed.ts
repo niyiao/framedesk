@@ -18,6 +18,12 @@ import type {
 const SEED_ROLES: Role[] = ["owner", "editor", "viewer"];
 const ITEMS_PER_WORKSPACE = 12;
 
+// FRAMEDESK_TEST_SEED=1 swaps the random falso seed for a fixed dataset so
+// e2e runs and live failure-scenario demos can reference exact ids and titles.
+export function isTestSeedEnabled(): boolean {
+  return process.env.FRAMEDESK_TEST_SEED === "1";
+}
+
 const PUBLICATION_STATUSES: PublicationStatus[] = ["published", "unpublished"];
 const VISIBILITIES: Visibility[] = ["public", "private"];
 const PROCESSING_STATUSES: ProcessingStatus[] = [
@@ -91,6 +97,100 @@ export function seedDb(): DB {
   );
 
   return { workspaces, items };
+}
+
+type TestWorkspaceSeed = {
+  id: string;
+  name: string;
+  role: Role;
+};
+
+const TEST_WORKSPACE_SEEDS: TestWorkspaceSeed[] = [
+  { id: "ws-aperture", name: "Aperture Studios", role: "owner" },
+  { id: "ws-beacon", name: "Beacon Media", role: "editor" },
+  { id: "ws-cascade", name: "Cascade Films", role: "viewer" },
+];
+
+const TEST_UPDATED_BASE_MS = Date.parse("2026-11-01T10:00:00Z");
+
+// Crafted items anchor the failure scenarios; every other item cycles the
+// status combinations so the library still looks like production data.
+const APERTURE_CRAFTED_ITEMS: ContentItem[] = [
+  craftedTestItem({
+    id: "aperture-launch-article",
+    title: "Launch announcement draft",
+    contentType: "article",
+    publicationStatus: "unpublished",
+    visibility: "public",
+    processingStatus: "ready",
+  }),
+  craftedTestItem({
+    id: "aperture-staged-video",
+    title: "Product demo (staged)",
+    contentType: "video",
+    publicationStatus: "unpublished",
+    visibility: "private",
+    processingStatus: "ready",
+  }),
+  craftedTestItem({
+    id: "aperture-processing-video",
+    title: "Drone footage (processing)",
+    contentType: "video",
+    publicationStatus: "unpublished",
+    visibility: "public",
+    processingStatus: "processing",
+  }),
+];
+
+export function deterministicSeedDb(): DB {
+  const [aperture, beacon, cascade] = TEST_WORKSPACE_SEEDS;
+
+  return {
+    workspaces: TEST_WORKSPACE_SEEDS.map(({ id, name, role }) => ({
+      id,
+      name,
+      role,
+    })),
+    items: [
+      ...APERTURE_CRAFTED_ITEMS,
+      ...fillerTestItems(aperture, 9, APERTURE_CRAFTED_ITEMS.length),
+      ...fillerTestItems(beacon, 12, 0),
+      ...fillerTestItems(cascade, 12, 0),
+    ],
+  };
+}
+
+function craftedTestItem(
+  overrides: Omit<ContentItem, "workspaceId" | "thumbnail" | "lastUpdated">,
+): ContentItem {
+  return {
+    ...overrides,
+    workspaceId: "ws-aperture",
+    thumbnail: `https://picsum.photos/seed/${overrides.id}/500/500`,
+    lastUpdated: new Date(TEST_UPDATED_BASE_MS).toISOString(),
+  };
+}
+
+function fillerTestItems(
+  workspace: TestWorkspaceSeed,
+  count: number,
+  offset: number,
+): ContentItem[] {
+  return Array.from({ length: count }, (_, index) => {
+    const position = offset + index;
+    const number = String(position + 1).padStart(2, "0");
+    return {
+      id: `${workspace.id}-item-${number}`,
+      workspaceId: workspace.id,
+      title: `${workspace.name} asset ${number}`,
+      thumbnail: `https://picsum.photos/seed/${workspace.id}-${number}/500/500`,
+      contentType: CONTENT_TYPES[position % CONTENT_TYPES.length],
+      ...STATUS_COMBOS[position % STATUS_COMBOS.length],
+      lastUpdated: new Date(
+        TEST_UPDATED_BASE_MS + position * 86_400_000,
+      ).toISOString(),
+    };
+  });
 }
 
 function uniqueId(taken: Set<string>): string {

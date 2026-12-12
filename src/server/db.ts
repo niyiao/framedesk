@@ -1,5 +1,5 @@
 import { isJsonbinConfigured, readDbRecord, writeDbRecord } from "./jsonbin";
-import { seedDb } from "./seed";
+import { deterministicSeedDb, isTestSeedEnabled, seedDb } from "./seed";
 import type { DB } from "./types";
 
 let dbPromise: Promise<DB> | null = null;
@@ -10,6 +10,12 @@ export function getDb(): Promise<DB> {
 }
 
 async function initDb(): Promise<DB> {
+  // test seed mode always serves a fresh in-memory db: deterministic content,
+  // no jsonbin writes, and a reset state on every server boot (e2e runs).
+  if (isTestSeedEnabled()) {
+    return deterministicSeedDb();
+  }
+
   if (!isJsonbinConfigured()) {
     console.warn(
       "[db] JSONBIN_API_KEY or JSONBIN_BIN_ID not set — serving in-memory falso seed",

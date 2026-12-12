@@ -1,3 +1,4 @@
+import { isTestSeedEnabled } from "./seed";
 import type { DB } from "./types";
 
 const API_ROOT = "https://api.jsonbin.io/v3";
@@ -11,7 +12,8 @@ function jsonbinConfig(): JsonbinConfig | null {
 }
 
 export function isJsonbinConfigured(): boolean {
-  return jsonbinConfig() !== null;
+  // the deterministic test seed is ephemeral by design — never persisted
+  return !isTestSeedEnabled() && jsonbinConfig() !== null;
 }
 
 export async function readDbRecord(): Promise<unknown> {

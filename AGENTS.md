@@ -36,10 +36,12 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - `src/app/workspace/[wid]/page.tsx` — thin RSC route composing the `content-library` module.
 - `src/app/globals.css` — "Circo Minimal Dark" design tokens: `:root` vars + `@theme` mappings (palette, fonts, type scale, spacing, radii, motion).
 - `src/app/providers.tsx` — client providers boundary mounting the urql `GraphqlProvider`.
-- `src/server/` — `schema.ts` (+ `ContentType`/`failed` enums), `resolvers.ts`, `db.ts` (in-memory + jsonbin persistence with strict record validation), `jsonbin.ts`, `seed.ts` (`@ngneat/falso`), `types.ts`, `yoga.ts`.
+- `src/server/` — `schema.ts` (+ `ContentType`/`failed` enums), `resolvers.ts`, `db.ts` (in-memory + jsonbin persistence with strict record validation), `jsonbin.ts`, `seed.ts` (`@ngneat/falso`; `FRAMEDESK_TEST_SEED=1` swaps in `deterministicSeedDb` and disables jsonbin), `types.ts`, `yoga.ts`.
 - `src/shared/api/graphql.tsx` — urql client (`preferGetMethod: false`) + `GraphqlProvider` + `DEFAULT_QUERY_CONTEXT`.
 - `src/shared/lib/utils.ts` — `cn` from `cn/config`, extended with the design system's custom `--text-*` font-size scale (so `text-label-sm` merges as a size, not a color).
 - `src/shared/ui/` — shadcn/Radix primitives: `button`, `badge`, `input`, `select`, `dropdown-menu`, `skeleton`.
 - `src/modules/content-library/` — the content listing page: `api/operations.ts` (typed urql documents), `lib/filters.ts` (filter parse/serialize + matching + time-ago), `hooks/use-content-filters.ts` (search-param-synced filters), `components/` (header, workspace switcher, filter bar, responsive card/list item, status badges, empty state).
 - `src/shared/testing/` — Vitest setup.
-- Commands: `npm run dev`, `npm run build`, `npm run typecheck`, `npm run lint`, `npm run test`, `npm run test:e2e`, `npm run db:reset`.
+- `src/shared/api/sim-fetch.ts` — dev-only urql fetch wrapper (`window.__framedeskSim`) that delays or withholds GraphQL responses by operation name/variables; powers the failure-scenario e2e mocks and manual review demos.
+- `e2e/` — Playwright failure-scenario specs (A–D) + `sim.ts` helpers; `e2e/README.md` documents the scenarios and manual demo flows.
+- Commands: `npm run dev`, `npm run dev:demo` (FRAMEDESK_TEST_SEED=1: deterministic in-memory db on port 3100, isolated `.next-e2e` build dir), `npm run build`, `npm run typecheck`, `npm run lint`, `npm run test`, `npm run test:e2e`, `npm run db:reset`.
