@@ -1,18 +1,15 @@
 "use client";
 
+import { useQuery } from "@urql/next";
 import { TriangleAlert } from "lucide-react";
-import { useCallback, useMemo } from "react";
-import { useQuery } from "urql";
+import { Suspense, useCallback, useMemo } from "react";
 import { DEFAULT_QUERY_CONTEXT } from "@/shared/api/graphql";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
-import {
-  WorkspaceContentDocument,
-  WorkspacesDocument,
-} from "../api/operations";
+import { WorkspaceContentDocument } from "../api/operations";
 import { useContentFilters } from "../hooks/use-content-filters";
 import { applyContentFilters } from "../lib/filters";
-import { DEFAULT_CONTENT_FILTERS } from "../types";
+import { type ContentFilters, DEFAULT_CONTENT_FILTERS } from "../types";
 import { AppHeader } from "./app-header";
 import { ContentItem } from "./content-item";
 import { EmptyState } from "./empty-state";
@@ -20,45 +17,20 @@ import { FilterBar } from "./filter-bar";
 import { WorkspaceSwitcher } from "./workspace-switcher";
 
 export function ContentLibrary({ workspaceId }: { workspaceId: string }) {
-  const [{ data: workspacesData, fetching: workspacesFetching }] = useQuery({
-    query: WorkspacesDocument,
-    context: DEFAULT_QUERY_CONTEXT,
-  });
-  const [
-    { data: contentData, fetching: contentFetching, error: contentError },
-    reexecuteContent,
-  ] = useQuery({
-    query: WorkspaceContentDocument,
-    variables: { workspaceId },
-    context: DEFAULT_QUERY_CONTEXT,
-  });
-
-  const workspaces = workspacesData?.workspaces ?? [];
-  const items = contentData?.workspace?.items ?? [];
   const { filters, setFilters } = useContentFilters();
-  const filteredItems = useMemo(
-    () => applyContentFilters(items, filters),
-    [items, filters],
-  );
 
   const handleClearFilters = useCallback(() => {
     setFilters(DEFAULT_CONTENT_FILTERS);
   }, [setFilters]);
-
-  const handleRetry = useCallback(() => {
-    reexecuteContent({ requestPolicy: "network-only" });
-  }, [reexecuteContent]);
 
   return (
     <div className="flex min-h-screen flex-col bg-surface">
       <AppHeader
         brandHref={`/workspace/${workspaceId}`}
         switcher={
-          <WorkspaceSwitcher
-            workspaceId={workspaceId}
-            workspaces={workspaces}
-            loading={workspacesFetching}
-          />
+          <Suspense fallback={<SwitcherSkeleton />}>
+            <WorkspaceSwitcher workspaceId={workspaceId} />
+          </Suspense>
         }
       />
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-lg px-md py-lg sm:px-lg sm:py-xl">
@@ -76,38 +48,75 @@ export function ContentLibrary({ workspaceId }: { workspaceId: string }) {
 
         <FilterBar filters={filters} onFiltersChange={setFilters} />
 
-        {contentError ? (
-          <ContentError onRetry={handleRetry} />
-        ) : contentFetching && !contentData ? (
-          <ContentLoading />
-        ) : !contentData?.workspace ? (
-          <WorkspaceMissing onRetry={handleRetry} />
-        ) : (
-          <>
-            <p className="font-mono text-mono-sm tabular-nums text-on-surface-variant">
-              {filteredItems.length} shown · {items.length} total
-            </p>
-            {filteredItems.length === 0 ? (
-              <EmptyState
-                mode={items.length === 0 ? "no-items" : "no-matches"}
-                onClearFilters={handleClearFilters}
-              />
-            ) : (
-              <div className="flex flex-col divide-y divide-outline-variant border-y border-outline-variant md:grid md:grid-cols-2 md:divide-y-0 md:border-0 md:gap-lg lg:grid-cols-3">
-                {filteredItems.map((item) => (
-                  <ContentItem
-                    key={item.id}
-                    item={item}
-                    workspaceId={workspaceId}
-                  />
-                ))}
-              </div>
-            )}
-          </>
-        )}
+        <Suspense fallback={<ContentLoading />}>
+          <WorkspaceContent
+            workspaceId={workspaceId}
+            filters={filters}
+            onClearFilters={handleClearFilters}
+          />
+        </Suspense>
       </main>
     </div>
   );
+}
+
+function WorkspaceContent({
+  workspaceId,
+  filters,
+  onClearFilters,
+}: {
+  workspaceId: string;
+  filters: ContentFilters;
+  onClearFilters: () => void;
+}) {
+  const [{ data: contentData, error: contentError }, reexecuteContent] =
+    useQuery({
+      query: WorkspaceContentDocument,
+      variables: { workspaceId },
+      context: DEFAULT_QUERY_CONTEXT,
+    });
+
+  const items = contentData?.workspace?.items ?? [];
+  const filteredItems = useMemo(
+    () => applyContentFilters(items, filters),
+    [items, filters],
+  );
+
+  const handleRetry = useCallback(() => {
+    reexecuteContent({ requestPolicy: "network-only" });
+  }, [reexecuteContent]);
+
+  if (contentError) {
+    return <ContentError onRetry={handleRetry} />;
+  }
+
+  if (!contentData?.workspace) {
+    return <WorkspaceMissing onRetry={handleRetry} />;
+  }
+
+  return (
+    <>
+      <p className="font-mono text-mono-sm tabular-nums text-on-surface-variant">
+        {filteredItems.length} shown · {items.length} total
+      </p>
+      {filteredItems.length === 0 ? (
+        <EmptyState
+          mode={items.length === 0 ? "no-items" : "no-matches"}
+          onClearFilters={onClearFilters}
+        />
+      ) : (
+        <div className="flex flex-col divide-y divide-outline-variant border-y border-outline-variant md:grid md:grid-cols-2 md:divide-y-0 md:border-0 md:gap-lg lg:grid-cols-3">
+          {filteredItems.map((item) => (
+            <ContentItem key={item.id} item={item} workspaceId={workspaceId} />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+function SwitcherSkeleton() {
+  return <Skeleton className="h-10 w-40 rounded" />;
 }
 
 function ContentLoading() {

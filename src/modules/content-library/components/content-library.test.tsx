@@ -1,6 +1,12 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Client, cacheExchange, fetchExchange, Provider } from "urql";
+import {
+  cacheExchange,
+  createClient,
+  fetchExchange,
+  ssrExchange,
+  UrqlProvider,
+} from "@urql/next";
 import {
   afterEach,
   beforeAll,
@@ -19,18 +25,24 @@ const navState = vi.hoisted(() => ({
   pushes: [] as string[],
 }));
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({
-    replace: (url: string, options?: unknown) => {
-      navState.replaces.push({ url, options });
-    },
-    push: (url: string) => {
-      navState.pushes.push(url);
-    },
-  }),
-  useSearchParams: () => navState.searchParams,
-  usePathname: () => "/workspace/ws-1",
-}));
+vi.mock("next/navigation", async () => {
+  // @urql/next reads ServerInsertedHTMLContext during render; a plain context
+  // object is enough because the injection registry only exists on the server.
+  const { createContext } = await import("react");
+  return {
+    ServerInsertedHTMLContext: createContext(undefined),
+    useRouter: () => ({
+      replace: (url: string, options?: unknown) => {
+        navState.replaces.push({ url, options });
+      },
+      push: (url: string) => {
+        navState.pushes.push(url);
+      },
+    }),
+    useSearchParams: () => navState.searchParams,
+    usePathname: () => "/workspace/ws-1",
+  };
+});
 
 import { ContentLibrary } from "./content-library";
 
@@ -100,15 +112,20 @@ function stubGraphQL(operations: Array<{ match: string; data: unknown }>) {
 }
 
 function renderLibrary() {
-  const client = new Client({
+  // Mirrors the app provider: suspense client + ssr exchange, so queries
+  // suspend behind the component's Suspense boundaries instead of surfacing
+  // fetching flags.
+  const ssr = ssrExchange({ isClient: true });
+  const client = createClient({
     url: "/api/gql",
-    exchanges: [cacheExchange, fetchExchange],
+    exchanges: [cacheExchange, ssr, fetchExchange],
     preferGetMethod: false,
+    suspense: true,
   });
   return render(
-    <Provider value={client}>
+    <UrqlProvider client={client} ssr={ssr}>
       <ContentLibrary workspaceId="ws-1" />
-    </Provider>,
+    </UrqlProvider>,
   );
 }
 

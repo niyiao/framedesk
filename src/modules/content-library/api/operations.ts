@@ -27,7 +27,7 @@ export const WorkspacesDocument = gql`
       itemCount
     }
   }
-` as unknown as TypedDocumentNode<WorkspacesQueryResult, Record<string, never>>;
+` as TypedDocumentNode<WorkspacesQueryResult, Record<string, never>>;
 
 export const WorkspaceContentDocument = gql`
   query WorkspaceContent($workspaceId: ID!) {
@@ -48,7 +48,4 @@ export const WorkspaceContentDocument = gql`
       }
     }
   }
-` as unknown as TypedDocumentNode<
-  WorkspaceContentQueryResult,
-  { workspaceId: string }
->;
+` as TypedDocumentNode<WorkspaceContentQueryResult, { workspaceId: string }>;

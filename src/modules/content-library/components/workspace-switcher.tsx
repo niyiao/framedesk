@@ -1,8 +1,10 @@
 "use client";
 
+import { useQuery } from "@urql/next";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
+import { DEFAULT_QUERY_CONTEXT } from "@/shared/api/graphql";
 import { Badge } from "@/shared/ui/badge";
 import {
   DropdownMenu,
@@ -12,19 +14,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import type { WorkspaceSummary } from "../api/operations";
+import { WorkspacesDocument } from "../api/operations";
 import { roleLabel } from "../lib/filters";
 
-export function WorkspaceSwitcher({
-  workspaceId,
-  workspaces,
-  loading,
-}: {
-  workspaceId: string;
-  workspaces: WorkspaceSummary[];
-  loading: boolean;
-}) {
+export function WorkspaceSwitcher({ workspaceId }: { workspaceId: string }) {
   const router = useRouter();
+  const [{ data }] = useQuery({
+    query: WorkspacesDocument,
+    context: DEFAULT_QUERY_CONTEXT,
+  });
+  const workspaces = data?.workspaces ?? [];
   const active = workspaces.find((workspace) => workspace.id === workspaceId);
 
   const handleSelect = useCallback(
@@ -44,9 +43,7 @@ export function WorkspaceSwitcher({
         >
           <span className="flex min-w-0 flex-col items-start text-left">
             <span className="max-w-[140px] truncate text-label-sm leading-tight text-on-surface sm:max-w-none">
-              {loading && !active
-                ? "Loading…"
-                : (active?.name ?? "Select workspace")}
+              {active?.name ?? "Select workspace"}
             </span>
             <span className="text-label-sm leading-tight text-on-surface-variant">
               {active ? roleLabel(active.role) : "—"}

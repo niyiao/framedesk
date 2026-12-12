@@ -1,21 +1,35 @@
 "use client";
 
-import type { OperationContext } from "urql";
-import { Client, cacheExchange, fetchExchange, Provider } from "urql";
+import { UrqlProvider } from "@urql/next";
+import { useMemo } from "react";
+import type { OperationContext, SSRExchange } from "urql";
+import { cacheExchange, createClient, fetchExchange, ssrExchange } from "urql";
 
-// POST keeps GraphQL operation names/variables in a JSON body so the client
-// fetch wrapper (simFetch) can read them for fault injection.
-const gqlClient = new Client({
-  url: "/api/gql",
-  exchanges: [cacheExchange, fetchExchange],
-  preferGetMethod: false,
-});
+const isServer = typeof window === "undefined";
 
-// A stable context keeps document-cache queries from resubscribing on re-render.
+const gqlUrl = isServer
+  ? `http://127.0.0.1:${process.env.PORT ?? 3000}/api/gql`
+  : "/api/gql";
+
 export const DEFAULT_QUERY_CONTEXT = {
   requestPolicy: "cache-first",
 } as const satisfies Partial<OperationContext>;
 
 export function GraphqlProvider({ children }: { children: React.ReactNode }) {
-  return <Provider value={gqlClient}>{children}</Provider>;
+  const [client, ssr] = useMemo(() => {
+    const ssr: SSRExchange = ssrExchange({ isClient: !isServer });
+    const client = createClient({
+      url: gqlUrl,
+      preferGetMethod: false,
+      exchanges: [cacheExchange, ssr, fetchExchange],
+      suspense: true,
+    });
+    return [client, ssr] as const;
+  }, []);
+
+  return (
+    <UrqlProvider client={client} ssr={ssr}>
+      {children}
+    </UrqlProvider>
+  );
 }
