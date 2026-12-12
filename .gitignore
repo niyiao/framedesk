@@ -12,6 +12,12 @@
 
 # testing
 /coverage
+/test-results/
+/playwright-report/
+
+# local mock db & agent scratch
+.framedesk-db.json
+.agent-artifacts/
 
 # next.js
 /.next/
