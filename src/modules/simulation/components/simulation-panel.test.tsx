@@ -1,20 +1,7 @@
 import { cleanup, render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import {
-  cacheExchange,
-  createClient,
-  fetchExchange,
-  ssrExchange,
-  UrqlProvider,
-} from "@urql/next";
+import { cacheExchange, createClient, fetchExchange, Provider } from "urql";
 import { afterEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("next/navigation", async () => {
-  // @urql/next reads ServerInsertedHTMLContext during render; a plain context
-  // object is enough because the injection registry only exists on the server.
-  const { createContext } = await import("react");
-  return { ServerInsertedHTMLContext: createContext(undefined) };
-});
 
 import { SimulationPanel } from "./simulation-panel";
 
@@ -53,16 +40,15 @@ function stubEmptyWorkspaces() {
 }
 
 function renderPanel() {
-  const ssr = ssrExchange({ isClient: true });
   const client = createClient({
     url: "/api/gql",
-    exchanges: [cacheExchange, ssr, fetchExchange],
+    exchanges: [cacheExchange, fetchExchange],
     preferGetMethod: false,
   });
   return render(
-    <UrqlProvider client={client} ssr={ssr}>
+    <Provider value={client}>
       <SimulationPanel workspaceId="ws-1" />
-    </UrqlProvider>,
+    </Provider>,
   );
 }
 

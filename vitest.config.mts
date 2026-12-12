@@ -7,8 +7,8 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": resolve(import.meta.dirname, "./src"),
-      // vite-node resolves externalized deps without next's exports map, so
-      // @urql/next's extensionless "next/navigation" import needs a real file
+      // components import "next/navigation" and the tests vi.mock it; vite's
+      // resolver needs the exports-map entry as a real file to key mocks on
       "next/navigation": resolve(
         import.meta.dirname,
         "./node_modules/next/navigation.js",
@@ -19,12 +19,5 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/shared/testing/vitest.setup.ts"],
     exclude: ["e2e/**", "node_modules/**"],
-    server: {
-      deps: {
-        // inlined so its "next/navigation" import is resolved through the
-        // alias above instead of vite-node's extensionless external resolver
-        inline: ["@urql/next"],
-      },
-    },
   },
 });

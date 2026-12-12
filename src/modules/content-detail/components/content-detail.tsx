@@ -1,10 +1,9 @@
 "use client";
 
-import { useMutation, useQuery } from "@urql/next";
 import { ArrowLeft, ChevronRight, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useState } from "react";
-import type { CombinedError } from "urql";
+import { type CombinedError, useMutation, useQuery } from "urql";
 
 import type {
   ContentItem,

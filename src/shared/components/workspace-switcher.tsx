@@ -1,9 +1,9 @@
 "use client";
 
-import { useQuery } from "@urql/next";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
+import { useQuery } from "urql";
 import { DEFAULT_QUERY_CONTEXT } from "@/shared/api/graphql";
 import { WorkspacesDocument } from "@/shared/api/operations";
 import { roleLabel } from "@/shared/lib/content";

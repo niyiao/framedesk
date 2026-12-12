@@ -1,8 +1,8 @@
 "use client";
 
-import { useQuery } from "@urql/next";
 import { TriangleAlert } from "lucide-react";
 import { Suspense, useCallback, useMemo } from "react";
+import { useQuery } from "urql";
 import { DEFAULT_QUERY_CONTEXT } from "@/shared/api/graphql";
 import { AppHeader } from "@/shared/components/app-header";
 import { WorkspaceSwitcher } from "@/shared/components/workspace-switcher";

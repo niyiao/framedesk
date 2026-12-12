@@ -1,12 +1,6 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import {
-  cacheExchange,
-  createClient,
-  fetchExchange,
-  ssrExchange,
-  UrqlProvider,
-} from "@urql/next";
+import { cacheExchange, createClient, fetchExchange, Provider } from "urql";
 import {
   afterEach,
   beforeAll,
@@ -23,19 +17,13 @@ const navState = vi.hoisted(() => ({
   pushes: [] as string[],
 }));
 
-vi.mock("next/navigation", async () => {
-  // @urql/next reads ServerInsertedHTMLContext during render; a plain context
-  // object is enough because the injection registry only exists on the server.
-  const { createContext } = await import("react");
-  return {
-    ServerInsertedHTMLContext: createContext(undefined),
-    useRouter: () => ({
-      push: (url: string) => {
-        navState.pushes.push(url);
-      },
-    }),
-  };
-});
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: (url: string) => {
+      navState.pushes.push(url);
+    },
+  }),
+}));
 
 import { ContentDetail } from "./content-detail";
 
@@ -139,20 +127,18 @@ function stubGraphQL(operations: OperationStub[]) {
 }
 
 function renderDetail(workspaceId = "ws-1", contentId = "cnt-101") {
-  // Mirrors the app provider: suspense client + ssr exchange, so queries
-  // suspend behind the component's Suspense boundaries instead of surfacing
-  // fetching flags.
-  const ssr = ssrExchange({ isClient: true });
+  // Mirrors the app provider: a suspense client, so queries suspend behind
+  // the component's Suspense boundaries instead of surfacing fetching flags.
   const client = createClient({
     url: "/api/gql",
-    exchanges: [cacheExchange, ssr, fetchExchange],
+    exchanges: [cacheExchange, fetchExchange],
     preferGetMethod: false,
     suspense: true,
   });
   return render(
-    <UrqlProvider client={client} ssr={ssr}>
+    <Provider value={client}>
       <ContentDetail workspaceId={workspaceId} contentId={contentId} />
-    </UrqlProvider>,
+    </Provider>,
   );
 }
 

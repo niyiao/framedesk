@@ -1,9 +1,8 @@
 "use client";
 
-import { useQuery } from "@urql/next";
 import { useEffect, useRef, useState } from "react";
 import { Pane } from "tweakpane";
-import type { OperationContext } from "urql";
+import { type OperationContext, useQuery } from "urql";
 
 import type { Role } from "@/server/types";
 import { WorkspacesDocument } from "@/shared/api/operations";
