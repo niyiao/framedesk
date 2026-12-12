@@ -21,10 +21,10 @@ export type ContentItem = {
   workspaceId: string;
   title: string;
   thumbnail: string;
-  publication_status: PublicationStatus;
+  publicationStatus: PublicationStatus;
   visibility: Visibility;
-  last_updated: string;
-  processing_status: ProcessingStatus;
+  lastUpdated: string;
+  processingStatus: ProcessingStatus;
 };
 
 export type DB = {

@@ -44,10 +44,10 @@ export const typeDefs = /* GraphQL */ `
     id: ID!
     title: String!
     thumbnail: String!
-    publication_status: PublicationStatus!
+    publicationStatus: PublicationStatus!
     visibility: Visibility!
-    last_updated: DateTime!
-    processing_status: ProcessingStatus!
+    lastUpdated: DateTime!
+    processingStatus: ProcessingStatus!
   }
 
   type Query {

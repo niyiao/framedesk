@@ -21,10 +21,10 @@ const graphiqlDefaultQuery = /* GraphQL */ `
       items {
         title
         thumbnail
-        publication_status
+        publicationStatus
         visibility
-        last_updated
-        processing_status
+        lastUpdated
+        processingStatus
       }
     }
   }

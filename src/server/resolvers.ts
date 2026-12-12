@@ -55,10 +55,10 @@ export const resolvers = {
       { db }: GraphQLContext,
     ) => {
       const item = authorizedItem(db, id, "content_publish");
-      if (item.publication_status === "published") {
+      if (item.publicationStatus === "published") {
         return item;
       }
-      item.publication_status = "published";
+      item.publicationStatus = "published";
       return touch(db, item);
     },
     unpublishContentItem: async (
@@ -67,10 +67,10 @@ export const resolvers = {
       { db }: GraphQLContext,
     ) => {
       const item = authorizedItem(db, id, "content_unpublish");
-      if (item.publication_status === "unpublished") {
+      if (item.publicationStatus === "unpublished") {
         return item;
       }
-      item.publication_status = "unpublished";
+      item.publicationStatus = "unpublished";
       return touch(db, item);
     },
   },
@@ -124,7 +124,7 @@ function authorizedItem(
 }
 
 async function touch(db: DB, item: ContentItem): Promise<ContentItem> {
-  item.last_updated = new Date().toISOString();
+  item.lastUpdated = new Date().toISOString();
   await persistDb(db);
   return item;
 }
