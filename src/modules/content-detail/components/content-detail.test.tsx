@@ -688,6 +688,66 @@ describe("ContentDetail", () => {
     ).toHaveLength(2);
   });
 
+  it("reloads the item when a mutation result is uncertain, without retrying it", async () => {
+    // the server applies the publish while the client's response is lost
+    let item = detailItem({
+      publicationStatus: "unpublished",
+      processingStatus: "ready",
+    });
+    stubGraphQL([
+      { match: "Workspaces", respond: () => WORKSPACES_DATA },
+      { match: "ContentDetail", respond: () => ({ contentItem: item }) },
+      {
+        match: "UpdateContentItem",
+        kind: "mutation",
+        respond: () => ({
+          updateContentItem: {
+            id: "cnt-101",
+            title: item.title,
+            thumbnail: item.thumbnail,
+            visibility: item.visibility,
+            lastUpdated: item.lastUpdated,
+            publicationStatus: item.publicationStatus,
+            processingStatus: item.processingStatus,
+            __typename: "ContentItem",
+          },
+        }),
+      },
+      {
+        match: "PublishContentItem",
+        kind: "mutation",
+        respond: () => {
+          item = { ...item, publicationStatus: "published" };
+          throw new Error(
+            "simulated timeout: the PublishContentItem response never reached the client",
+          );
+        },
+      },
+    ]);
+
+    renderDetail();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Save and publish" }),
+    );
+
+    // the lost response is reported as uncertain, not as success or failure
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "We couldn't confirm the result of this action.",
+    );
+    // ground truth replaces the stale local state
+    expect(
+      await screen.findByRole("button", { name: "Unpublish" }),
+    ).toBeVisible();
+    expect(screen.getByText("Published")).toBeVisible();
+    // the publish is never blindly repeated: exactly one attempt went out
+    expect(
+      fetchCalls.filter((call) =>
+        call.query.includes("mutation PublishContentItem"),
+      ),
+    ).toHaveLength(1);
+  });
+
   it("links back to the workspace library", async () => {
     stubGraphQL([
       { match: "Workspaces", respond: () => WORKSPACES_DATA },

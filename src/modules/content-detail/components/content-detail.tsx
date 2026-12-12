@@ -34,6 +34,9 @@ import { ThumbnailPreview } from "./thumbnail-preview";
 
 const SAVED_FLASH_MS = 1500;
 
+const UNCERTAIN_OUTCOME_MESSAGE =
+  "We couldn't confirm the result of this action. The item's latest state has been reloaded from the server.";
+
 export function ContentDetail({
   workspaceId,
   contentId,
@@ -90,10 +93,16 @@ function ContentDetailBody({
     return <ContentMissing workspaceId={workspaceId} />;
   }
 
-  return <ContentDetailForm item={item} />;
+  return <ContentDetailForm item={item} onUncertainOutcome={handleRetry} />;
 }
 
-function ContentDetailForm({ item }: { item: ContentItem }) {
+function ContentDetailForm({
+  item,
+  onUncertainOutcome,
+}: {
+  item: ContentItem;
+  onUncertainOutcome: () => void;
+}) {
   const [{ data: workspacesData }, reexecuteWorkspaces] = useQuery({
     query: WorkspacesDocument,
     context: DEFAULT_QUERY_CONTEXT,
@@ -169,19 +178,31 @@ function ContentDetailForm({ item }: { item: ContentItem }) {
 
   const actionError =
     publishState.error ?? unpublishState.error ?? updateState.error;
+  // a rejected mutation surfaces the server's reason; a lost response means
+  // the outcome is unknown, so the message points at the refreshed state
   const actionErrorMessage = actionError
-    ? (actionError.graphQLErrors[0]?.message ?? actionError.message)
+    ? (actionError.graphQLErrors[0]?.message ?? UNCERTAIN_OUTCOME_MESSAGE)
     : null;
 
   useEffect(() => {
-    if (
-      actionError?.graphQLErrors.some(
-        (graphQLError) => graphQLError.extensions?.code === "FORBIDDEN",
-      )
-    ) {
-      reexecuteWorkspaces({ requestPolicy: "network-only" });
+    if (!actionError) {
+      return;
     }
-  }, [actionError, reexecuteWorkspaces]);
+    if (actionError.graphQLErrors.length > 0) {
+      if (
+        actionError.graphQLErrors.some(
+          (graphQLError) => graphQLError.extensions?.code === "FORBIDDEN",
+        )
+      ) {
+        reexecuteWorkspaces({ requestPolicy: "network-only" });
+      }
+      return;
+    }
+    // network error without a GraphQL error: the server may have applied the
+    // mutation, so the cached item can't be trusted — reload ground truth
+    // instead of showing a possibly-wrong local state or retrying blindly
+    onUncertainOutcome();
+  }, [actionError, reexecuteWorkspaces, onUncertainOutcome]);
 
   return (
     <>
