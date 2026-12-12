@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
 
-import { getDb } from "@/server/db";
+import { readDb } from "@/server/db";
 
 // the redirect target depends on live db state
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const db = await getDb();
+  const db = await readDb();
   const [firstWorkspace] = db.workspaces;
   if (!firstWorkspace) {
     return (

@@ -1,5 +1,5 @@
 import { createSchema, createYoga } from "graphql-yoga";
-import { getDb } from "./db";
+import { readDb } from "./db";
 import { type GraphQLContext, resolvers } from "./resolvers";
 import { typeDefs } from "./schema";
 
@@ -36,5 +36,6 @@ export const yoga = createYoga<ServerContext, GraphQLContext>({
   graphqlEndpoint: "/api/gql",
   graphiql: { defaultQuery: graphiqlDefaultQuery },
   maskedErrors: false,
-  context: async () => ({ db: await getDb() }),
+  // every request reads the db from the store — no process-level cache
+  context: async () => ({ db: await readDb() }),
 });

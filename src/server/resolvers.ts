@@ -1,5 +1,5 @@
 import { GraphQLError } from "graphql";
-import { persistDb } from "./db";
+import { writeDbRecord } from "./jsonbin";
 import { DateTimeScalar } from "./schema";
 import {
   type ContentItem,
@@ -51,7 +51,7 @@ export const resolvers = {
         });
       }
       workspace.role = role;
-      await persistDb(db);
+      await writeDbRecord(db);
       return workspace;
     },
     updateContentItem: async (
@@ -156,6 +156,6 @@ function authorizedItem(
 
 async function touch(db: DB, item: ContentItem): Promise<ContentItem> {
   item.lastUpdated = new Date().toISOString();
-  await persistDb(db);
+  await writeDbRecord(db);
   return item;
 }

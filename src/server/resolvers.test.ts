@@ -2,9 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ContentItem, DB, Role, Workspace } from "./types";
 
-vi.mock("./db", () => ({ persistDb: vi.fn() }));
+vi.mock("./jsonbin", () => ({
+  readDbRecord: vi.fn(),
+  writeDbRecord: vi.fn(),
+}));
 
-import { persistDb } from "./db";
+import { writeDbRecord } from "./jsonbin";
 import { resolvers } from "./resolvers";
 
 const workspace = (overrides: Partial<Workspace> = {}): Workspace => ({
@@ -37,7 +40,7 @@ function makeDb(overrides: { role?: Role; items?: ContentItem[] } = {}): DB {
 const ctx = (db: DB) => ({ db });
 
 beforeEach(() => {
-  vi.mocked(persistDb).mockClear();
+  vi.mocked(writeDbRecord).mockClear();
 });
 
 describe("updateWorkspaceRole", () => {
@@ -52,7 +55,7 @@ describe("updateWorkspaceRole", () => {
 
     expect(result.role).toBe("editor");
     expect(db.workspaces[0]?.role).toBe("editor");
-    expect(persistDb).toHaveBeenCalledWith(db);
+    expect(writeDbRecord).toHaveBeenCalledWith(db);
   });
 
   it("lets any current role change the role — the mutation exists only for the simulation panel", async () => {
@@ -66,7 +69,7 @@ describe("updateWorkspaceRole", () => {
 
     expect(result.role).toBe("owner");
     expect(db.workspaces[0]?.role).toBe("owner");
-    expect(persistDb).toHaveBeenCalledWith(db);
+    expect(writeDbRecord).toHaveBeenCalledWith(db);
   });
 
   it("rejects unknown workspaces", async () => {
@@ -97,7 +100,7 @@ describe("content mutation permission checks", () => {
     );
 
     expect(result.publicationStatus).toBe("published");
-    expect(persistDb).toHaveBeenCalledWith(db);
+    expect(writeDbRecord).toHaveBeenCalledWith(db);
   });
 
   it("forbids publishing from a viewer role", async () => {
