@@ -127,6 +127,9 @@
   --text-mono-sm--line-height: 1rem;
 
   --spacing-xs: 4px;
+  /* NOTE: named spacing tokens override Tailwind's container scale for
+     max-w-<name> (e.g. max-w-md resolves to --spacing-md: 16px, not 28rem) —
+     cap copy widths with arbitrary values like max-w-[28rem] instead */
   --spacing-sm: 8px;
   --spacing-md: 16px;
   --spacing-lg: 24px;

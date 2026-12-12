@@ -1,7 +1,8 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { FilterX, Search } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import {
   Select,
@@ -13,11 +14,12 @@ import {
 import {
   CONTENT_TYPE_FILTER_OPTIONS,
   type FilterOption,
+  hasActiveContentFilters,
   STATUS_FILTER_OPTIONS,
   UPDATED_FILTER_OPTIONS,
   VISIBILITY_FILTER_OPTIONS,
 } from "../lib/filters";
-import type { ContentFilters } from "../types";
+import { type ContentFilters, DEFAULT_CONTENT_FILTERS } from "../types";
 
 const SEARCH_DEBOUNCE_MS = 250;
 
@@ -67,6 +69,17 @@ export function FilterBar({
           />
         </search>
         <div className="flex flex-wrap items-center justify-end gap-xs sm:gap-sm lg:col-span-8">
+          {hasActiveContentFilters(filters) && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="mr-auto px-0 text-label-sm text-on-surface-variant hover:bg-transparent hover:text-on-surface sm:px-sm sm:text-body-sm lg:mr-0"
+              onClick={() => onFiltersChange(DEFAULT_CONTENT_FILTERS)}
+            >
+              <FilterX className="size-3.5" aria-hidden="true" />
+              Clear filters
+            </Button>
+          )}
           <FilterSelect
             ariaLabel="Filter by content type"
             value={filters.type}
@@ -108,13 +121,15 @@ function FilterSelect<V extends string>({
   ariaLabel: string;
   onChange: (value: V) => void;
 }) {
+  const selected = options.find((option) => option.value === value);
+
   return (
     <Select value={value} onValueChange={(next) => onChange(next as V)}>
       <SelectTrigger
         aria-label={ariaLabel}
-        className="min-w-[84px] justify-end rounded border-0 bg-transparent px-0 py-sm text-right text-label-sm text-on-surface-variant transition-colors duration-state-change ease-out hover:text-on-surface focus-visible:ring-1 focus-visible:ring-primary data-[state=open]:text-on-surface sm:min-w-[112px] sm:px-sm sm:text-body-sm [&>span]:text-right"
+        className="justify-end rounded border-0 bg-transparent px-0 py-sm text-right text-label-sm text-on-surface-variant transition-colors duration-state-change ease-out hover:text-on-surface focus-visible:ring-1 focus-visible:ring-primary data-[state=open]:text-on-surface sm:px-sm sm:text-body-sm [&>span]:text-right"
       >
-        <SelectValue />
+        <SelectValue>{selected?.label}</SelectValue>
       </SelectTrigger>
       <SelectContent>
         {options.map((option) => (

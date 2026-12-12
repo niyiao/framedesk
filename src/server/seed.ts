@@ -6,6 +6,7 @@ import {
 } from "@ngneat/falso";
 import type {
   ContentItem,
+  ContentType,
   DB,
   ProcessingStatus,
   PublicationStatus,
@@ -15,11 +16,16 @@ import type {
 } from "./types";
 
 const SEED_ROLES: Role[] = ["owner", "editor", "viewer"];
-const ITEMS_PER_WORKSPACE = 10;
+const ITEMS_PER_WORKSPACE = 12;
 
 const PUBLICATION_STATUSES: PublicationStatus[] = ["published", "unpublished"];
 const VISIBILITIES: Visibility[] = ["public", "private"];
-const PROCESSING_STATUSES: ProcessingStatus[] = ["processing", "ready"];
+const PROCESSING_STATUSES: ProcessingStatus[] = [
+  "processing",
+  "ready",
+  "failed",
+];
+const CONTENT_TYPES: ContentType[] = ["video", "audio", "article", "image"];
 
 // items cycle through these, so every workspace with items contains each combination
 const STATUS_COMBOS = PUBLICATION_STATUSES.flatMap((publicationStatus) =>
@@ -77,6 +83,7 @@ export function seedDb(): DB {
         workspaceId: workspace.id,
         title: randCatchPhrase(),
         thumbnail: `https://picsum.photos/500/500?random=${id}`,
+        contentType: CONTENT_TYPES[itemIndex % CONTENT_TYPES.length],
         ...STATUS_COMBOS[itemIndex % STATUS_COMBOS.length],
         lastUpdated: randRecentDate({ days: 30 }).toISOString(),
       };

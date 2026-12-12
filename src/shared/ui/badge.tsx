@@ -5,7 +5,7 @@ import type * as React from "react";
 import { cn } from "@/shared/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center gap-xs rounded-full px-sm py-xs font-medium text-label-sm transition-colors duration-state-change ease-out [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "inline-flex items-center rounded-full font-medium text-label-sm transition-colors duration-state-change ease-out [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -19,9 +19,14 @@ const badgeVariants = cva(
         outline:
           "border border-outline-variant bg-surface-container-low text-on-surface-variant",
       },
+      size: {
+        default: "gap-xs px-sm py-xs",
+        sm: "gap-0.5 px-1.5 py-0.5",
+      },
     },
     defaultVariants: {
       variant: "default",
+      size: "default",
     },
   },
 );
@@ -29,6 +34,7 @@ const badgeVariants = cva(
 function Badge({
   className,
   variant,
+  size,
   asChild = false,
   ...props
 }: React.ComponentProps<"span"> &
@@ -40,7 +46,7 @@ function Badge({
   return (
     <Comp
       data-slot="badge"
-      className={cn(badgeVariants({ variant }), className)}
+      className={cn(badgeVariants({ variant, size }), className)}
       {...props}
     />
   );

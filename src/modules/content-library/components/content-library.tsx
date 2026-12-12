@@ -14,8 +14,7 @@ import { useContentFilters } from "../hooks/use-content-filters";
 import { applyContentFilters } from "../lib/filters";
 import { DEFAULT_CONTENT_FILTERS } from "../types";
 import { AppHeader } from "./app-header";
-import { ContentGrid } from "./content-grid";
-import { ContentList } from "./content-list";
+import { ContentItem } from "./content-item";
 import { EmptyState } from "./empty-state";
 import { FilterBar } from "./filter-bar";
 import { WorkspaceSwitcher } from "./workspace-switcher";
@@ -89,22 +88,20 @@ export function ContentLibrary({ workspaceId }: { workspaceId: string }) {
               {filteredItems.length} shown · {items.length} total
             </p>
             {filteredItems.length === 0 ? (
-              <EmptyState onClearFilters={handleClearFilters} />
+              <EmptyState
+                mode={items.length === 0 ? "no-items" : "no-matches"}
+                onClearFilters={handleClearFilters}
+              />
             ) : (
-              <>
-                <div className="md:hidden">
-                  <ContentList
-                    items={filteredItems}
+              <div className="flex flex-col divide-y divide-outline-variant border-y border-outline-variant md:grid md:grid-cols-2 md:divide-y-0 md:border-0 md:gap-lg lg:grid-cols-3">
+                {filteredItems.map((item) => (
+                  <ContentItem
+                    key={item.id}
+                    item={item}
                     workspaceId={workspaceId}
                   />
-                </div>
-                <div className="hidden md:block">
-                  <ContentGrid
-                    items={filteredItems}
-                    workspaceId={workspaceId}
-                  />
-                </div>
-              </>
+                ))}
+              </div>
             )}
           </>
         )}
@@ -115,30 +112,29 @@ export function ContentLibrary({ workspaceId }: { workspaceId: string }) {
 
 function ContentLoading() {
   return (
-    <section aria-busy="true" aria-label="Loading content">
-      <div className="hidden grid-cols-2 gap-lg lg:grid-cols-3 md:grid">
-        {Array.from({ length: 6 }, (_, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: static placeholder tiles, never reordered
-          <Skeleton key={index} className="aspect-video rounded-md" />
-        ))}
-      </div>
-      <div className="flex flex-col divide-y divide-outline-variant border-y border-outline-variant md:hidden">
-        {Array.from({ length: 4 }, (_, index) => (
-          <div
-            // biome-ignore lint/suspicious/noArrayIndexKey: static placeholder rows, never reordered
-            key={index}
-            className="flex items-center justify-between gap-md py-md"
-          >
-            <div className="flex flex-1 flex-col gap-xs">
-              <Skeleton className="h-5 w-3/5" />
-              <Skeleton className="h-4 w-2/5" />
-              <Skeleton className="h-4 w-1/3" />
-            </div>
-            <Skeleton className="size-16 w-24 rounded" />
-          </div>
-        ))}
-      </div>
+    <section
+      aria-busy="true"
+      aria-label="Loading content"
+      className="flex flex-col divide-y divide-outline-variant border-y border-outline-variant md:grid md:grid-cols-2 md:divide-y-0 md:border-0 md:gap-lg lg:grid-cols-3"
+    >
+      {Array.from({ length: 6 }, (_, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: static placeholder items, never reordered
+        <ContentItemSkeleton key={index} />
+      ))}
     </section>
+  );
+}
+
+function ContentItemSkeleton() {
+  return (
+    <div className="relative flex items-center justify-between gap-md py-md md:block md:aspect-video md:overflow-hidden md:rounded-md md:border md:border-outline-variant md:py-0">
+      <div className="flex min-w-0 flex-1 flex-col gap-xs md:absolute md:inset-x-0 md:bottom-0 md:z-10 md:h-[48%] md:justify-end md:bg-gradient-to-t md:from-surface md:via-surface/85 md:to-transparent md:p-md md:gap-sm">
+        <Skeleton className="h-5 w-3/5" />
+        <Skeleton className="h-4 w-2/5" />
+        <Skeleton className="h-5 w-24 rounded-full" />
+      </div>
+      <Skeleton className="size-[108px] rounded md:absolute md:inset-0 md:h-auto md:w-auto md:rounded-md" />
+    </div>
   );
 }
 
@@ -152,7 +148,7 @@ function ContentError({ onRetry }: { onRetry: () => void }) {
       <h2 className="font-display text-headline-md text-on-surface">
         Couldn&apos;t load content
       </h2>
-      <p className="max-w-md text-body-sm text-on-surface-variant">
+      <p className="max-w-[28rem] text-body-sm text-on-surface-variant">
         Something went wrong while fetching this workspace. Check your
         connection and try again.
       </p>
@@ -173,7 +169,7 @@ function WorkspaceMissing({ onRetry }: { onRetry: () => void }) {
       <h2 className="font-display text-headline-md text-on-surface">
         Workspace not found
       </h2>
-      <p className="max-w-md text-body-sm text-on-surface-variant">
+      <p className="max-w-[28rem] text-body-sm text-on-surface-variant">
         This workspace doesn&apos;t exist or you no longer have access to it.
         Switch to another workspace from the header.
       </p>

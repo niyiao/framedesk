@@ -164,15 +164,13 @@ describe("ContentLibrary", () => {
       await screen.findByRole("heading", { name: "Content library" }),
     ).toBeVisible();
 
-    // mobile list + desktop grid both render, so titles appear twice
-    expect(
-      await screen.findAllByText("Q4 Creator Economy Keynote"),
-    ).toHaveLength(2);
-    expect(screen.getAllByText("Published")).toHaveLength(2);
-    expect(screen.getAllByText("Unpublished")).toHaveLength(4);
-    expect(screen.getAllByText("Processing")).toHaveLength(2);
-    expect(screen.getAllByText("Failed")).toHaveLength(2);
-    expect(screen.getAllByText(/Updated 2h ago/)).toHaveLength(6);
+    // one element per item — it responsively morphs between list row and card
+    expect(await screen.findByText("Q4 Creator Economy Keynote")).toBeVisible();
+    expect(screen.getByText("Published")).toBeVisible();
+    expect(screen.getAllByText("Unpublished")).toHaveLength(2);
+    expect(screen.getByText("Processing")).toBeVisible();
+    expect(screen.getByText("Failed")).toBeVisible();
+    expect(screen.getAllByText(/Updated 2h ago/)).toHaveLength(3);
 
     expect(
       screen.getByText("3 shown · 3 total", { exact: false }),
@@ -180,6 +178,8 @@ describe("ContentLibrary", () => {
     expect(
       screen.getByRole("button", { name: "Switch workspace" }),
     ).toHaveTextContent("Circo Originals");
+    // no filters are set, so the filter bar offers no clear action
+    expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
   });
 
   it("filters items from the URL search params", async () => {
@@ -202,8 +202,8 @@ describe("ContentLibrary", () => {
     renderLibrary();
 
     expect(
-      await screen.findAllByText("Direct-to-Audience Audio Briefing Ep. 14"),
-    ).toHaveLength(2);
+      await screen.findByText("Direct-to-Audience Audio Briefing Ep. 14"),
+    ).toBeVisible();
     expect(screen.queryByText("Q4 Creator Economy Keynote")).toBeNull();
     expect(screen.getByText(/1 shown · 2 total/)).toBeInTheDocument();
   });
@@ -217,14 +217,47 @@ describe("ContentLibrary", () => {
 
     renderLibrary();
 
-    const clearButton = await screen.findByRole("button", {
-      name: "Clear filters",
-    });
     expect(
-      screen.getByRole("heading", { name: "No matching content" }),
+      await screen.findByRole("heading", { name: "No matching content" }),
     ).toBeVisible();
 
-    await userEvent.click(clearButton);
+    // one in the filter bar, one in the empty-state panel
+    const clearButtons = await screen.findAllByRole("button", {
+      name: "Clear filters",
+    });
+    expect(clearButtons).toHaveLength(2);
+
+    await userEvent.click(clearButtons[0]);
+    await userEvent.click(clearButtons[1]);
+
+    expect(navState.replaces).toEqual([
+      { url: "/workspace/ws-1", options: { scroll: false } },
+      { url: "/workspace/ws-1", options: { scroll: false } },
+    ]);
+  });
+
+  it("clears filters from the filter bar while items are shown", async () => {
+    navState.searchParams = new URLSearchParams("type=audio");
+    stubGraphQL([
+      { match: "Workspaces", data: WORKSPACES_DATA },
+      {
+        match: "WorkspaceContent",
+        data: workspaceData([
+          item(),
+          item({
+            id: "cnt-102",
+            title: "Direct-to-Audience Audio Briefing Ep. 14",
+            contentType: "audio",
+          }),
+        ]),
+      },
+    ]);
+
+    renderLibrary();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Clear filters" }),
+    );
 
     expect(navState.replaces).toEqual([
       { url: "/workspace/ws-1", options: { scroll: false } },
@@ -305,5 +338,22 @@ describe("ContentLibrary", () => {
     expect(
       await screen.findByRole("heading", { name: "Workspace not found" }),
     ).toBeVisible();
+  });
+
+  it("shows the no-items empty state without a clear-filters button", async () => {
+    stubGraphQL([
+      { match: "Workspaces", data: WORKSPACES_DATA },
+      { match: "WorkspaceContent", data: workspaceData([]) },
+    ]);
+
+    renderLibrary();
+
+    expect(
+      await screen.findByRole("heading", { name: "No content yet" }),
+    ).toBeVisible();
+    expect(
+      screen.getByText("This workspace currently has no items."),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
   });
 });

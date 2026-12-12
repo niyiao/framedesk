@@ -8,7 +8,8 @@ export type Permission =
 
 export type PublicationStatus = "published" | "unpublished";
 export type Visibility = "public" | "private";
-export type ProcessingStatus = "processing" | "ready";
+export type ContentType = "video" | "audio" | "article" | "image";
+export type ProcessingStatus = "processing" | "ready" | "failed";
 
 export type Workspace = {
   id: string;
@@ -21,6 +22,7 @@ export type ContentItem = {
   workspaceId: string;
   title: string;
   thumbnail: string;
+  contentType: ContentType;
   publicationStatus: PublicationStatus;
   visibility: Visibility;
   lastUpdated: string;

@@ -7,6 +7,7 @@ import {
   buildContentSearchParams,
   contentTypeLabel,
   formatTimeAgo,
+  hasActiveContentFilters,
   parseContentFilters,
   roleLabel,
 } from "./filters";
@@ -180,6 +181,24 @@ describe("buildContentSearchParams", () => {
       status: "all",
     });
     expect(params).toBe("q=keynote&type=video&updated=24h");
+  });
+});
+
+describe("hasActiveContentFilters", () => {
+  it("is false for default filters", () => {
+    expect(
+      hasActiveContentFilters(parseContentFilters(new URLSearchParams())),
+    ).toBe(false);
+  });
+
+  it("is true when any filter is set", () => {
+    const from = (query: string) =>
+      hasActiveContentFilters(parseContentFilters(new URLSearchParams(query)));
+    expect(from("q=x")).toBe(true);
+    expect(from("type=video")).toBe(true);
+    expect(from("visibility=private")).toBe(true);
+    expect(from("updated=24h")).toBe(true);
+    expect(from("status=failed")).toBe(true);
   });
 });
 

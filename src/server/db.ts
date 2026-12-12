@@ -42,7 +42,7 @@ export function isValidDbRecord(record: unknown): record is DB {
   if (!Array.isArray(candidate.workspaces) || !Array.isArray(candidate.items)) {
     return false;
   }
-  return candidate.workspaces.every(
+  const validWorkspaces = candidate.workspaces.every(
     (workspace) =>
       typeof workspace === "object" &&
       workspace !== null &&
@@ -50,6 +50,17 @@ export function isValidDbRecord(record: unknown): record is DB {
       "name" in workspace &&
       "role" in workspace,
   );
+  const validItems = candidate.items.every(
+    (item) =>
+      typeof item === "object" &&
+      item !== null &&
+      "id" in item &&
+      "workspaceId" in item &&
+      "title" in item &&
+      "contentType" in item &&
+      "processingStatus" in item,
+  );
+  return validWorkspaces && validItems;
 }
 
 export async function persistDb(db: DB): Promise<void> {

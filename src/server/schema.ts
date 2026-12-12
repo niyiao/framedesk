@@ -29,6 +29,14 @@ export const typeDefs = /* GraphQL */ `
   enum ProcessingStatus {
     processing
     ready
+    failed
+  }
+
+  enum ContentType {
+    video
+    audio
+    article
+    image
   }
 
   type Workspace {
@@ -44,6 +52,7 @@ export const typeDefs = /* GraphQL */ `
     id: ID!
     title: String!
     thumbnail: String!
+    contentType: ContentType!
     publicationStatus: PublicationStatus!
     visibility: Visibility!
     lastUpdated: DateTime!

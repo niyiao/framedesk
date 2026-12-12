@@ -144,6 +144,16 @@ export function buildContentSearchParams(filters: ContentFilters): string {
   return params.toString();
 }
 
+export function hasActiveContentFilters(filters: ContentFilters): boolean {
+  return (
+    filters.q !== "" ||
+    filters.type !== "all" ||
+    filters.visibility !== "all" ||
+    filters.updated !== "all" ||
+    filters.status !== "all"
+  );
+}
+
 export function applyContentFilters(
   items: ContentItem[],
   filters: ContentFilters,

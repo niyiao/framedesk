@@ -29,8 +29,8 @@ function VisibilityBadge({
 }) {
   const Icon = visibility === "public" ? Globe : Lock;
   return (
-    <Badge variant="default" role="status">
-      <Icon className="size-3.5" aria-hidden="true" />
+    <Badge variant="default" size="sm" role="status">
+      <Icon className="size-3" aria-hidden="true" />
       {visibility === "public" ? "Public" : "Private"}
     </Badge>
   );
@@ -43,15 +43,15 @@ function PublicationBadge({
 }) {
   if (status === "published") {
     return (
-      <Badge variant="success" role="status">
-        <CircleCheck className="size-3.5" aria-hidden="true" />
+      <Badge variant="success" size="sm" role="status">
+        <CircleCheck className="size-3" aria-hidden="true" />
         Published
       </Badge>
     );
   }
   return (
-    <Badge variant="muted" role="status">
-      <FilePen className="size-3.5" aria-hidden="true" />
+    <Badge variant="muted" size="sm" role="status">
+      <FilePen className="size-3" aria-hidden="true" />
       Unpublished
     </Badge>
   );
@@ -64,15 +64,15 @@ function ProcessingBadge({
 }) {
   if (status === "processing") {
     return (
-      <Badge variant="warning" role="status">
-        <Clock className="size-3.5" aria-hidden="true" />
+      <Badge variant="warning" size="sm" role="status">
+        <Clock className="size-3" aria-hidden="true" />
         Processing
       </Badge>
     );
   }
   return (
-    <Badge variant="error" role="status">
-      <CircleAlert className="size-3.5" aria-hidden="true" />
+    <Badge variant="error" size="sm" role="status">
+      <CircleAlert className="size-3" aria-hidden="true" />
       Failed
     </Badge>
   );
