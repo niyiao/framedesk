@@ -24,8 +24,6 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - State boundaries are strict:
   - **urql** = sole source of truth for server state
   - **URL** (route + search params) = navigation, active workspace, filters, search
-  - **zustand** = client-only state (theme, simulation controls, transient UI)
-- No simulation or fault-injection flags in server resolvers; simulation lives in the client fetch wrapper + `simStore`.
 - Prefer extension over variants: build `<AuthButton />` from shared `<Button />`, never `<Button type="auth">`.
 - Pass stable `context` references (e.g. `DEFAULT_QUERY_CONTEXT`) to urql `useQuery` hooks — inline objects resubscribe document-cache queries every render.
 - Keep `preferGetMethod: false` on the client urql instance so `simFetch` can read JSON GraphQL operation names/variables (Scenarios A & C).

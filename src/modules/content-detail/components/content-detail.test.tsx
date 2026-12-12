@@ -48,24 +48,27 @@ const OWNER_PERMISSIONS: Permission[] = [
 const EDITOR_PERMISSIONS: Permission[] = ["content_view", "content_edit"];
 const VIEWER_PERMISSIONS: Permission[] = ["content_view"];
 
-const WORKSPACES_DATA = {
-  workspaces: [
-    { id: "ws-1", name: "Circo Originals", role: "owner", itemCount: 1 },
-    { id: "ws-2", name: "Lagos Studio Desk", role: "viewer", itemCount: 1 },
-  ],
-};
+function workspacesData(
+  role: Role = "owner",
+  permissions: Permission[] = OWNER_PERMISSIONS,
+) {
+  return {
+    workspaces: [
+      { id: "ws-1", name: "Circo Originals", role, permissions, itemCount: 1 },
+      {
+        id: "ws-2",
+        name: "Lagos Studio Desk",
+        role: "viewer",
+        permissions: VIEWER_PERMISSIONS,
+        itemCount: 1,
+      },
+    ],
+  };
+}
 
-type DetailOverrides = Partial<ContentItem> & {
-  role?: Role;
-  permissions?: Permission[];
-};
+const WORKSPACES_DATA = workspacesData();
 
-function detailItem(overrides: DetailOverrides = {}) {
-  const {
-    role = "owner",
-    permissions = OWNER_PERMISSIONS,
-    ...itemOverrides
-  } = overrides;
+function detailItem(overrides: Partial<ContentItem> = {}) {
   return {
     id: "cnt-101",
     workspaceId: "ws-1",
@@ -77,14 +80,7 @@ function detailItem(overrides: DetailOverrides = {}) {
     lastUpdated: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
     processingStatus: "ready",
     __typename: "ContentItem",
-    ...itemOverrides,
-    workspace: {
-      id: itemOverrides.workspaceId ?? "ws-1",
-      name: "Circo Originals",
-      role,
-      permissions,
-      __typename: "Workspace",
-    },
+    ...overrides,
   };
 }
 
@@ -97,7 +93,10 @@ type OperationStub = {
   match: string;
   kind?: "query" | "mutation";
   respond: () => unknown;
-  errors?: Array<{ message: string }>;
+  errors?: Array<{
+    message: string;
+    extensions?: { code?: string };
+  }>;
 };
 
 function gqlResponse(payload: unknown, status = 200) {
@@ -190,7 +189,7 @@ describe("ContentDetail", () => {
       await screen.findByRole("button", { name: "Unpublish" }),
     ).toBeVisible();
     expect(
-      screen.queryByRole("button", { name: "Publish content" }),
+      screen.queryByRole("button", { name: "Save and publish" }),
     ).toBeNull();
 
     const title = screen.getByLabelText("Title");
@@ -208,7 +207,7 @@ describe("ContentDetail", () => {
     expect(screen.getByText(/Video · Updated 2h ago · Ready/)).toBeVisible();
   });
 
-  it("publishes an unpublished ready item and flips the action", async () => {
+  it("publishes an unpublished ready item, saving current edits first", async () => {
     let item = detailItem({
       publicationStatus: "unpublished",
       processingStatus: "ready",
@@ -216,6 +215,25 @@ describe("ContentDetail", () => {
     stubGraphQL([
       { match: "Workspaces", respond: () => WORKSPACES_DATA },
       { match: "ContentDetail", respond: () => ({ contentItem: item }) },
+      {
+        match: "UpdateContentItem",
+        kind: "mutation",
+        respond: () => {
+          item = { ...item, title: "Renamed Keynote" };
+          return {
+            updateContentItem: {
+              id: item.id,
+              title: item.title,
+              thumbnail: item.thumbnail,
+              visibility: item.visibility,
+              lastUpdated: item.lastUpdated,
+              publicationStatus: item.publicationStatus,
+              processingStatus: item.processingStatus,
+              __typename: "ContentItem",
+            },
+          };
+        },
+      },
       {
         match: "PublishContentItem",
         kind: "mutation",
@@ -235,19 +253,45 @@ describe("ContentDetail", () => {
 
     renderDetail();
 
+    expect(
+      await screen.findByRole("button", { name: "Save draft" }),
+    ).toBeEnabled();
+
+    const title = await screen.findByLabelText("Title");
+    await userEvent.clear(title);
+    await userEvent.type(title, "Renamed Keynote");
+
     await userEvent.click(
-      await screen.findByRole("button", { name: "Publish content" }),
+      await screen.findByRole("button", { name: "Save and publish" }),
     );
 
+    const updateCall = fetchCalls.find((call) =>
+      call.query.includes("mutation UpdateContentItem"),
+    );
+    expect(updateCall?.variables).toEqual({
+      id: "cnt-101",
+      input: { title: "Renamed Keynote", visibility: "public" },
+    });
     const publishCall = fetchCalls.find((call) =>
       call.query.includes("mutation PublishContentItem"),
     );
     expect(publishCall?.variables).toEqual({ id: "cnt-101" });
+    // the draft is saved before the publish goes out
+    expect(
+      fetchCalls.findIndex((call) =>
+        call.query.includes("mutation UpdateContentItem"),
+      ),
+    ).toBeLessThan(
+      fetchCalls.findIndex((call) =>
+        call.query.includes("mutation PublishContentItem"),
+      ),
+    );
+
     expect(
       await screen.findByRole("button", { name: "Unpublish" }),
     ).toBeVisible();
     expect(
-      screen.queryByRole("button", { name: "Publish content" }),
+      screen.queryByRole("button", { name: "Save and publish" }),
     ).toBeNull();
   });
 
@@ -284,7 +328,7 @@ describe("ContentDetail", () => {
     );
     expect(unpublishCall?.variables).toEqual({ id: "cnt-101" });
     expect(
-      await screen.findByRole("button", { name: "Publish content" }),
+      await screen.findByRole("button", { name: "Save and publish" }),
     ).toBeVisible();
   });
 
@@ -305,7 +349,7 @@ describe("ContentDetail", () => {
     renderDetail();
 
     expect(
-      screen.queryByRole("button", { name: "Publish content" }),
+      screen.queryByRole("button", { name: "Save and publish" }),
     ).toBeNull();
     expect(
       await screen.findByText(
@@ -319,14 +363,14 @@ describe("ContentDetail", () => {
 
   it("renders the viewer state fully disabled without publish actions", async () => {
     stubGraphQL([
-      { match: "Workspaces", respond: () => WORKSPACES_DATA },
+      {
+        match: "Workspaces",
+        respond: () => workspacesData("viewer", VIEWER_PERMISSIONS),
+      },
       {
         match: "ContentDetail",
         respond: () => ({
-          contentItem: detailItem({
-            role: "viewer",
-            permissions: VIEWER_PERMISSIONS,
-          }),
+          contentItem: detailItem(),
         }),
       },
     ]);
@@ -340,7 +384,7 @@ describe("ContentDetail", () => {
       ),
     ).toBeVisible();
     expect(
-      screen.queryByRole("button", { name: "Publish content" }),
+      screen.queryByRole("button", { name: "Save and publish" }),
     ).toBeNull();
     expect(screen.queryByRole("button", { name: "Unpublish" })).toBeNull();
     expect(screen.getByLabelText("Title")).toBeDisabled();
@@ -355,13 +399,14 @@ describe("ContentDetail", () => {
 
   it("lets editors edit content but hides publication actions", async () => {
     stubGraphQL([
-      { match: "Workspaces", respond: () => WORKSPACES_DATA },
+      {
+        match: "Workspaces",
+        respond: () => workspacesData("editor", EDITOR_PERMISSIONS),
+      },
       {
         match: "ContentDetail",
         respond: () => ({
           contentItem: detailItem({
-            role: "editor",
-            permissions: EDITOR_PERMISSIONS,
             publicationStatus: "unpublished",
           }),
         }),
@@ -377,7 +422,7 @@ describe("ContentDetail", () => {
       ),
     ).toBeVisible();
     expect(
-      screen.queryByRole("button", { name: "Publish content" }),
+      screen.queryByRole("button", { name: "Save and publish" }),
     ).toBeNull();
     expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
   });
@@ -416,7 +461,7 @@ describe("ContentDetail", () => {
     await userEvent.click(
       screen.getByRole("switch", { name: "Toggle public visibility" }),
     );
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
 
     const updateCall = fetchCalls.find((call) =>
       call.query.includes("mutation UpdateContentItem"),
@@ -460,7 +505,7 @@ describe("ContentDetail", () => {
       ).toHaveAttribute("src", expect.stringMatching(/^data:image\/png/));
     });
 
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
 
     const updateCall = fetchCalls.find((call) =>
       call.query.includes("mutation UpdateContentItem"),
@@ -516,6 +561,22 @@ describe("ContentDetail", () => {
         }),
       },
       {
+        match: "UpdateContentItem",
+        kind: "mutation",
+        respond: () => ({
+          updateContentItem: {
+            id: "cnt-101",
+            title: "Q4 Creator Economy Keynote",
+            thumbnail: "https://example.com/keynote.jpg",
+            visibility: "public",
+            lastUpdated: new Date().toISOString(),
+            publicationStatus: "unpublished",
+            processingStatus: "ready",
+            __typename: "ContentItem",
+          },
+        }),
+      },
+      {
         match: "PublishContentItem",
         kind: "mutation",
         respond: () => ({}),
@@ -526,12 +587,105 @@ describe("ContentDetail", () => {
     renderDetail();
 
     await userEvent.click(
-      await screen.findByRole("button", { name: "Publish content" }),
+      await screen.findByRole("button", { name: "Save and publish" }),
     );
+
+    const workspacesBefore = fetchCalls.filter((call) =>
+      call.query.includes("query Workspaces"),
+    ).length;
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Role owner lacks content_publish",
     );
+    // a non-FORBIDDEN failure says nothing about permissions — no refetch
+    expect(
+      fetchCalls.filter((call) => call.query.includes("query Workspaces")),
+    ).toHaveLength(workspacesBefore);
+  });
+
+  it("reloads workspace permissions when a mutation is rejected as FORBIDDEN", async () => {
+    let workspacesFetches = 0;
+    stubGraphQL([
+      {
+        match: "Workspaces",
+        respond: () => {
+          workspacesFetches += 1;
+          return workspacesFetches === 1
+            ? workspacesData()
+            : workspacesData("viewer", VIEWER_PERMISSIONS);
+        },
+      },
+      {
+        match: "ContentDetail",
+        respond: () => ({
+          contentItem: detailItem({
+            publicationStatus: "unpublished",
+            processingStatus: "ready",
+          }),
+        }),
+      },
+      {
+        match: "UpdateContentItem",
+        kind: "mutation",
+        respond: () => ({
+          updateContentItem: {
+            id: "cnt-101",
+            title: "Q4 Creator Economy Keynote",
+            thumbnail: "https://example.com/keynote.jpg",
+            visibility: "public",
+            lastUpdated: new Date().toISOString(),
+            publicationStatus: "unpublished",
+            processingStatus: "ready",
+            __typename: "ContentItem",
+          },
+        }),
+      },
+      {
+        match: "PublishContentItem",
+        kind: "mutation",
+        respond: () => ({}),
+        errors: [
+          {
+            message: "Role viewer on workspace ws-1 lacks content_publish",
+            extensions: { code: "FORBIDDEN" },
+          },
+        ],
+      },
+    ]);
+
+    renderDetail();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Save and publish" }),
+    );
+
+    const workspacesBefore = fetchCalls.filter((call) =>
+      call.query.includes("query Workspaces"),
+    ).length;
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Role viewer on workspace ws-1 lacks content_publish",
+    );
+    // the permission reload drops the publish affordances and locks the form
+    expect(
+      await screen.findByText(
+        "You don't have permission to change publication status.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Save and publish" }),
+    ).toBeNull();
+    expect(screen.getByLabelText("Title")).toBeDisabled();
+
+    // exactly one permission reload on top of the initial mount fetches
+    expect(
+      fetchCalls.filter((call) => call.query.includes("query Workspaces")),
+    ).toHaveLength(workspacesBefore + 1);
+    // the item is refetched only once, by the cache invalidation after the
+    // successful save — the FORBIDDEN publish itself refetches nothing
+    expect(
+      fetchCalls.filter((call) => call.query.includes("query ContentDetail")),
+    ).toHaveLength(2);
   });
 
   it("links back to the workspace library", async () => {

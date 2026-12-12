@@ -5,8 +5,13 @@ import { ArrowLeft, ChevronRight, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useState } from "react";
 
-import type { UpdateContentItemInput, Visibility } from "@/server/types";
+import type {
+  ContentItem,
+  UpdateContentItemInput,
+  Visibility,
+} from "@/server/types";
 import { DEFAULT_QUERY_CONTEXT } from "@/shared/api/graphql";
+import { WorkspacesDocument } from "@/shared/api/operations";
 import { AppHeader } from "@/shared/components/app-header";
 import { ContentBadges } from "@/shared/components/content-badges";
 import { WorkspaceSwitcher } from "@/shared/components/workspace-switcher";
@@ -14,7 +19,6 @@ import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
 import {
   ContentDetailDocument,
-  type ContentDetailView,
   PublishContentItemDocument,
   UnpublishContentItemDocument,
   UpdateContentItemDocument,
@@ -82,15 +86,22 @@ function ContentDetailBody({
   }
 
   const item = data?.contentItem ?? null;
-  if (!item || item.workspace.id !== workspaceId) {
+  if (!item || item.workspaceId !== workspaceId) {
     return <ContentMissing workspaceId={workspaceId} />;
   }
 
   return <ContentDetailForm item={item} />;
 }
 
-function ContentDetailForm({ item }: { item: ContentDetailView }) {
-  const permissions = item.workspace.permissions;
+function ContentDetailForm({ item }: { item: ContentItem }) {
+  const [{ data: workspacesData }, reexecuteWorkspaces] = useQuery({
+    query: WorkspacesDocument,
+    context: DEFAULT_QUERY_CONTEXT,
+  });
+  const permissions =
+    workspacesData?.workspaces.find(
+      (workspace) => workspace.id === item.workspaceId,
+    )?.permissions ?? [];
   const canEdit = canEditContent(permissions);
   const showPublish = canPublishContent(item, permissions);
   const showUnpublish = canUnpublishContent(item, permissions);
@@ -117,15 +128,9 @@ function ContentDetailForm({ item }: { item: ContentDetailView }) {
     return () => clearTimeout(timer);
   }, [savedAt]);
 
-  const handlePublish = useCallback(() => {
-    publish({ id: item.id });
-  }, [publish, item.id]);
-
-  const handleUnpublish = useCallback(() => {
-    unpublish({ id: item.id });
-  }, [unpublish, item.id]);
-
-  const handleSave = useCallback(() => {
+  // publishing saves the draft first so the user's edits go live with the
+  // publish instead of the server's stale copy
+  const saveChanges = useCallback(async (): Promise<boolean> => {
     const input: UpdateContentItemInput = {
       title: title.trim() || "Untitled content",
       visibility,
@@ -133,13 +138,30 @@ function ContentDetailForm({ item }: { item: ContentDetailView }) {
     if (pendingThumbnail !== null) {
       input.thumbnail = pendingThumbnail;
     }
-    update({ id: item.id, input }).then((result) => {
-      if (!result.error) {
-        setPendingThumbnail(null);
-        setSavedAt(Date.now());
+    const result = await update({ id: item.id, input });
+    if (result.error) {
+      return false;
+    }
+    setPendingThumbnail(null);
+    setSavedAt(Date.now());
+    return true;
+  }, [update, item.id, title, visibility, pendingThumbnail]);
+
+  const handlePublish = useCallback(() => {
+    void saveChanges().then((saved) => {
+      if (saved) {
+        publish({ id: item.id });
       }
     });
-  }, [update, item.id, title, visibility, pendingThumbnail]);
+  }, [saveChanges, publish, item.id]);
+
+  const handleUnpublish = useCallback(() => {
+    unpublish({ id: item.id });
+  }, [unpublish, item.id]);
+
+  const handleSave = useCallback(() => {
+    void saveChanges();
+  }, [saveChanges]);
 
   const handleThumbnailChange = useCallback((dataUrl: string) => {
     setPendingThumbnail(dataUrl);
@@ -150,6 +172,16 @@ function ContentDetailForm({ item }: { item: ContentDetailView }) {
   const actionErrorMessage = actionError
     ? (actionError.graphQLErrors[0]?.message ?? actionError.message)
     : null;
+
+  useEffect(() => {
+    if (
+      actionError?.graphQLErrors.some(
+        (graphQLError) => graphQLError.extensions?.code === "FORBIDDEN",
+      )
+    ) {
+      reexecuteWorkspaces({ requestPolicy: "network-only" });
+    }
+  }, [actionError, reexecuteWorkspaces]);
 
   return (
     <>
@@ -184,8 +216,8 @@ function ContentDetailForm({ item }: { item: ContentDetailView }) {
   );
 }
 
-function DetailBreadcrumb({ item }: { item: ContentDetailView }) {
-  const libraryHref = `/workspace/${item.workspace.id}`;
+function DetailBreadcrumb({ item }: { item: ContentItem }) {
+  const libraryHref = `/workspace/${item.workspaceId}`;
   return (
     <nav
       aria-label="Breadcrumb"

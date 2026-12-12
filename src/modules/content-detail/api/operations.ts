@@ -1,26 +1,10 @@
 import type { TypedDocumentNode } from "@graphql-typed-document-node/core";
 import { gql } from "urql";
 
-import type {
-  ContentItem,
-  Permission,
-  Role,
-  UpdateContentItemInput,
-} from "@/server/types";
-
-export type WorkspaceContext = {
-  id: string;
-  name: string;
-  role: Role;
-  permissions: Permission[];
-};
-
-export type ContentDetailView = ContentItem & {
-  workspace: WorkspaceContext;
-};
+import type { ContentItem, UpdateContentItemInput } from "@/server/types";
 
 export type ContentDetailQueryResult = {
-  contentItem: ContentDetailView | null;
+  contentItem: ContentItem | null;
 };
 
 export type PublishContentItemResult = {
@@ -62,12 +46,6 @@ export const ContentDetailDocument = gql`
       visibility
       lastUpdated
       processingStatus
-      workspace {
-        id
-        name
-        role
-        permissions
-      }
     }
   }
 ` as TypedDocumentNode<ContentDetailQueryResult, { id: string }>;

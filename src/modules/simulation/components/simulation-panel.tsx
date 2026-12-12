@@ -32,7 +32,7 @@ const UPDATE_ROLE_MUTATION = `
 // Bypasses urql on purpose: the role is persisted server-side while the
 // client cache and every mounted view stay untouched — the new role only
 // shows up after a reload re-renders from the server. Returns whether the
-// server accepted the change (permission checks can reject it).
+// server accepted the change (only a failed request rejects it).
 async function updateWorkspaceRole(
   workspaceId: string,
   role: Role,

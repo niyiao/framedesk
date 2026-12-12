@@ -99,7 +99,7 @@ export function ContentControls({
       <div className="flex flex-col gap-sm border-t border-outline-variant pt-sm">
         {showPublish && (
           <Button className="w-full" onClick={onPublish} disabled={disabled}>
-            Publish content
+            Save and publish
           </Button>
         )}
         {showUnpublish && (
@@ -129,7 +129,7 @@ export function ContentControls({
           onClick={onSave}
           disabled={formDisabled}
         >
-          {saved ? "Saved" : "Save changes"}
+          {saved ? "Saved" : showPublish ? "Save draft" : "Save changes"}
         </Button>
       </div>
     </article>

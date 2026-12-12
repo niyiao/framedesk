@@ -3,16 +3,15 @@
 import { ImagePlus } from "lucide-react";
 import Image from "next/image";
 import { type ChangeEvent, useRef } from "react";
+import type { ContentItem } from "@/server/types";
 import { contentTypeLabel, formatTimeAgo } from "@/shared/lib/content";
 import { Button } from "@/shared/ui/button";
-import type { ContentDetailView } from "../api/operations";
 
-const PROCESSING_LABELS: Record<ContentDetailView["processingStatus"], string> =
-  {
-    processing: "Processing",
-    ready: "Ready",
-    failed: "Failed",
-  };
+const PROCESSING_LABELS: Record<ContentItem["processingStatus"], string> = {
+  processing: "Processing",
+  ready: "Ready",
+  failed: "Failed",
+};
 
 export function ThumbnailPreview({
   item,
@@ -21,7 +20,7 @@ export function ThumbnailPreview({
   disabled,
   onThumbnailChange,
 }: {
-  item: ContentDetailView;
+  item: ContentItem;
   previewSrc: string;
   canEdit: boolean;
   disabled: boolean;

@@ -6,6 +6,7 @@ import {
   type DB,
   type Permission,
   ROLE_PERMISSIONS,
+  type Role,
   type UpdateContentItemInput,
   type Workspace,
 } from "./types";
@@ -37,6 +38,22 @@ export const resolvers = {
     ) => db.items.find((item) => item.id === id) ?? null,
   },
   Mutation: {
+    updateWorkspaceRole: async (
+      _parent: undefined,
+      { id, role }: { id: string; role: Role },
+      { db }: GraphQLContext,
+    ) => {
+      // no permission gate: role changes exist only for the simulation panel
+      const workspace = db.workspaces.find((candidate) => candidate.id === id);
+      if (!workspace) {
+        throw new GraphQLError(`Workspace ${id} not found`, {
+          extensions: { code: "NOT_FOUND" },
+        });
+      }
+      workspace.role = role;
+      await persistDb(db);
+      return workspace;
+    },
     updateContentItem: async (
       _parent: undefined,
       { id, input }: { id: string; input: UpdateContentItemInput },

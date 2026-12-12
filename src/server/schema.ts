@@ -78,6 +78,7 @@ export const typeDefs = /* GraphQL */ `
     updateContentItem(id: ID!, input: UpdateContentItemInput!): ContentItem!
     publishContentItem(id: ID!): ContentItem!
     unpublishContentItem(id: ID!): ContentItem!
+    updateWorkspaceRole(id: ID!, role: Role!): Workspace!
   }
 `;
 

@@ -1,12 +1,13 @@
 import type { TypedDocumentNode } from "@graphql-typed-document-node/core";
 import { gql } from "urql";
 
-import type { Role } from "@/server/types";
+import type { Permission, Role } from "@/server/types";
 
 export type WorkspaceSummary = {
   id: string;
   name: string;
   role: Role;
+  permissions: Permission[];
   itemCount: number;
 };
 
@@ -20,6 +21,7 @@ export const WorkspacesDocument = gql`
       id
       name
       role
+      permissions
       itemCount
     }
   }
