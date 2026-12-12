@@ -1,12 +1,13 @@
 "use client";
 
 import { useQuery } from "@urql/next";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pane } from "tweakpane";
 import type { OperationContext } from "urql";
 
 import type { Role } from "@/server/types";
 import { WorkspacesDocument } from "@/shared/api/operations";
+import { cn } from "@/shared/lib/utils";
 
 // suspense-free so the panel mounts without its own Suspense boundary
 const PANEL_QUERY_CONTEXT = {
@@ -70,6 +71,26 @@ export function SimulationPanel({ workspaceId }: { workspaceId: string }) {
     (workspace) => workspace.id === workspaceId,
   )?.role;
 
+  // every environment ships the panel; NODE_ENV is inlined at build time, so
+  // prod keeps it out of sight until the shortcut opts in
+  const [visible, setVisible] = useState(process.env.NODE_ENV !== "production");
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      // Command on macOS, Control elsewhere; auto-repeat would strobe the toggle
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.key.toLowerCase() === "k" &&
+        !event.repeat
+      ) {
+        event.preventDefault();
+        setVisible((current) => !current);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -129,5 +150,12 @@ export function SimulationPanel({ workspaceId }: { workspaceId: string }) {
     };
   }, [workspaceId, realRole]);
 
-  return <div className="fixed left-0 bottom-0 z-50 w-64" ref={containerRef} />;
+  // hidden via css rather than unmounting: the pane effect keys off
+  // [workspaceId, realRole] and would never re-run to reattach the container
+  return (
+    <div
+      className={cn("fixed left-0 bottom-0 z-50 w-64", !visible && "hidden")}
+      ref={containerRef}
+    />
+  );
 }

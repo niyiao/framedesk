@@ -8,9 +8,7 @@ export default async function WorkspaceLayout({
   return (
     <>
       {children}
-      {process.env.NODE_ENV === "development" && (
-        <SimulationPanel key={wid} workspaceId={wid} />
-      )}
+      <SimulationPanel key={wid} workspaceId={wid} />
     </>
   );
 }
