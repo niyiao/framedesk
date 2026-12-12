@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@urql/next";
 import { ArrowLeft, ChevronRight, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useState } from "react";
+import type { CombinedError } from "urql";
 
 import type {
   ContentItem,
@@ -17,6 +18,7 @@ import { ContentBadges } from "@/shared/components/content-badges";
 import { WorkspaceSwitcher } from "@/shared/components/workspace-switcher";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { toastError, toastLoading, toastSuccess } from "@/shared/ui/toast";
 import {
   ContentDetailDocument,
   PublishContentItemDocument,
@@ -36,6 +38,16 @@ const SAVED_FLASH_MS = 1500;
 
 const UNCERTAIN_OUTCOME_MESSAGE =
   "We couldn't confirm the result of this action. The item's latest state has been reloaded from the server.";
+
+// a rejected mutation surfaces the server's reason; a lost response means
+// the outcome is unknown, so the message points at the refreshed state
+function mutationErrorMessage(error: CombinedError): string {
+  return error.graphQLErrors[0]?.message ?? UNCERTAIN_OUTCOME_MESSAGE;
+}
+
+type MutationOutcome =
+  | { ok: true; message: null }
+  | { ok: false; message: string };
 
 export function ContentDetail({
   workspaceId,
@@ -139,7 +151,7 @@ function ContentDetailForm({
 
   // publishing saves the draft first so the user's edits go live with the
   // publish instead of the server's stale copy
-  const saveChanges = useCallback(async (): Promise<boolean> => {
+  const saveChanges = useCallback(async (): Promise<MutationOutcome> => {
     const input: UpdateContentItemInput = {
       title: title.trim() || "Untitled content",
       visibility,
@@ -149,27 +161,51 @@ function ContentDetailForm({
     }
     const result = await update({ id: item.id, input });
     if (result.error) {
-      return false;
+      return { ok: false, message: mutationErrorMessage(result.error) };
     }
     setPendingThumbnail(null);
     setSavedAt(Date.now());
-    return true;
+    return { ok: true, message: null };
   }, [update, item.id, title, visibility, pendingThumbnail]);
 
+  // one toast across the whole save+publish chain, not one per mutation
   const handlePublish = useCallback(() => {
-    void saveChanges().then((saved) => {
-      if (saved) {
-        publish({ id: item.id });
+    const toastId = toastLoading("Publishing…");
+    void (async () => {
+      const outcome = await saveChanges();
+      if (!outcome.ok) {
+        toastError(outcome.message, { id: toastId });
+        return;
       }
-    });
+      const result = await publish({ id: item.id });
+      if (result.error) {
+        toastError(mutationErrorMessage(result.error), { id: toastId });
+        return;
+      }
+      toastSuccess("Published", { id: toastId });
+    })();
   }, [saveChanges, publish, item.id]);
 
   const handleUnpublish = useCallback(() => {
-    unpublish({ id: item.id });
+    const toastId = toastLoading("Unpublishing…");
+    void unpublish({ id: item.id }).then((result) => {
+      if (result.error) {
+        toastError(mutationErrorMessage(result.error), { id: toastId });
+        return;
+      }
+      toastSuccess("Unpublished", { id: toastId });
+    });
   }, [unpublish, item.id]);
 
   const handleSave = useCallback(() => {
-    void saveChanges();
+    const toastId = toastLoading("Saving changes…");
+    void saveChanges().then((outcome) => {
+      if (outcome.ok) {
+        toastSuccess("Saved", { id: toastId });
+      } else {
+        toastError(outcome.message, { id: toastId });
+      }
+    });
   }, [saveChanges]);
 
   const handleThumbnailChange = useCallback((dataUrl: string) => {
@@ -178,10 +214,8 @@ function ContentDetailForm({
 
   const actionError =
     publishState.error ?? unpublishState.error ?? updateState.error;
-  // a rejected mutation surfaces the server's reason; a lost response means
-  // the outcome is unknown, so the message points at the refreshed state
   const actionErrorMessage = actionError
-    ? (actionError.graphQLErrors[0]?.message ?? UNCERTAIN_OUTCOME_MESSAGE)
+    ? mutationErrorMessage(actionError)
     : null;
 
   useEffect(() => {

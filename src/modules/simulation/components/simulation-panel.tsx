@@ -129,7 +129,5 @@ export function SimulationPanel({ workspaceId }: { workspaceId: string }) {
     };
   }, [workspaceId, realRole]);
 
-  return (
-    <div className="fixed right-0 bottom-0 z-50 w-64" ref={containerRef} />
-  );
+  return <div className="fixed left-0 bottom-0 z-50 w-64" ref={containerRef} />;
 }

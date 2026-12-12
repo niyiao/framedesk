@@ -36,6 +36,11 @@ test("scenario C: a publish whose confirmation is lost is reconciled, not retrie
     "We couldn't confirm the result of this action.",
   );
 
+  // the error toast carries the same uncertain-outcome message
+  await expect(
+    page.locator('[data-sonner-toast][data-type="error"]'),
+  ).toContainText("We couldn't confirm the result of this action.");
+
   // ground truth replaces the stale local state: the server had processed
   // the publish, so the item reconciles to published
   await expect(page.getByText("Published", { exact: true })).toBeVisible();

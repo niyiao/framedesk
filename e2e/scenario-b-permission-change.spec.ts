@@ -3,7 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { SIM, workspaceRole } from "./sim";
 
 // the simulation panel's role binding (tweakpane renders it as a select in
-// the fixed bottom-right container); options carry labels, not raw values
+// the fixed bottom-left container); options carry labels, not raw values
 const ROLE_SELECT = "div.fixed select";
 
 // scoped to the controls article: Next's route announcer also has role=alert
@@ -40,6 +40,12 @@ test("scenario B: the interface adapts when an owner becomes an editor mid-sessi
     "Role editor on workspace ws-aperture lacks content_publish",
   );
 
+  // ...and lands as an error toast with the distinct error surface that
+  // outlasts a success toast
+  const errorToast = page.locator('[data-sonner-toast][data-type="error"]');
+  await expect(errorToast).toContainText("lacks content_publish");
+  await expect(errorToast).toHaveCSS("background-color", "rgb(127, 29, 29)");
+
   // the interface adapts to the refreshed permissions: no publication
   // controls, edit rights kept
   await expect(
@@ -57,6 +63,9 @@ test("scenario B: the interface adapts when an owner becomes an editor mid-sessi
   // editing still works for the editor: save a change successfully
   await page.getByLabel("Title").fill("Product demo (renamed)");
   await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(
+    page.locator('[data-sonner-toast][data-type="success"]'),
+  ).toContainText("Saved");
   await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
 
   // restore the owner role for subsequent runs (the panel's reset button

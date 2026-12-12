@@ -28,6 +28,7 @@
     "radix-ui": "^1.8.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "sonner": "^2.0.8",
     "tweakpane": "^4.0.5",
     "urql": "^5.0.5",
     "zustand": "^5.1.0"

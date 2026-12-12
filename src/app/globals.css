@@ -153,6 +153,36 @@ body {
     var(--font-geist-sans), "Geist", ui-sans-serif, system-ui, sans-serif;
 }
 
+/* sonner toasts — sonner injects its stylesheet at runtime (appended last
+   into <head>), so overrides must not rely on source order: shadowing the
+   theme vars on each toast beats sonner's toaster-level declarations on
+   tree depth, and the font rule wins on specificity */
+[data-sonner-toast] {
+  --normal-bg: var(--surface-container);
+  --normal-bg-hover: var(--surface-container-high);
+  --normal-border: var(--outline-variant);
+  --normal-border-hover: var(--outline);
+  --normal-text: var(--on-surface);
+  --border-radius: var(--radius-md);
+  /* sonner's close-button hover pulls from its gray ramp */
+  --gray2: var(--surface-container-high);
+  --gray5: var(--outline);
+  /* richColors switches success/error onto these sets; success keeps the
+     standard surface (the icon carries the state), error mirrors the inline
+     action-error alert */
+  --success-bg: var(--surface-container);
+  --success-border: var(--outline-variant);
+  --success-text: var(--on-surface);
+  --error-bg: var(--error);
+  --error-border: var(--destructive);
+  --error-text: var(--on-error);
+}
+
+body [data-sonner-toaster] {
+  font-family:
+    var(--font-geist-sans), "Geist", ui-sans-serif, system-ui, sans-serif;
+}
+
 /* radix popover/menu enter-exit motion (surface-enter: 200ms, state-change: 120ms) */
 @keyframes fd-content-in {
   from {
