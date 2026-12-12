@@ -2,8 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 
 import type { ContentItem as TContentItem } from "@/server/types";
-import { contentHref, contentTypeLabel, formatTimeAgo } from "../lib/filters";
-import { ContentBadges } from "./content-badges";
+import { ContentBadges } from "@/shared/components/content-badges";
+import { contentTypeLabel, formatTimeAgo } from "@/shared/lib/content";
+import { contentHref } from "../lib/filters";
 
 export function ContentItem({
   item,

@@ -50,6 +50,7 @@ export const typeDefs = /* GraphQL */ `
 
   type ContentItem {
     id: ID!
+    workspaceId: ID!
     title: String!
     thumbnail: String!
     contentType: ContentType!
@@ -57,12 +58,14 @@ export const typeDefs = /* GraphQL */ `
     visibility: Visibility!
     lastUpdated: DateTime!
     processingStatus: ProcessingStatus!
+    workspace: Workspace!
   }
 
   type Query {
     workspaces: [Workspace!]!
     workspace(id: ID!): Workspace
     contentItems(workspaceId: ID!): [ContentItem!]!
+    contentItem(id: ID!): ContentItem
   }
 
   input UpdateContentItemInput {

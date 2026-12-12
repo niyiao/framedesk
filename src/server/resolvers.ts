@@ -30,6 +30,11 @@ export const resolvers = {
       { workspaceId }: { workspaceId: string },
       { db }: GraphQLContext,
     ) => itemsForWorkspace(db, workspaceId),
+    contentItem: (
+      _parent: undefined,
+      { id }: { id: string },
+      { db }: GraphQLContext,
+    ) => db.items.find((item) => item.id === id) ?? null,
   },
   Mutation: {
     updateContentItem: async (
@@ -87,6 +92,15 @@ export const resolvers = {
       _args: Record<string, never>,
       { db }: GraphQLContext,
     ): ContentItem[] => itemsForWorkspace(db, workspace.id),
+  },
+  ContentItem: {
+    workspace: (
+      item: ContentItem,
+      _args: Record<string, never>,
+      { db }: GraphQLContext,
+    ): Workspace | null =>
+      db.workspaces.find((workspace) => workspace.id === item.workspaceId) ??
+      null,
   },
 };
 

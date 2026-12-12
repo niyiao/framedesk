@@ -1,33 +1,12 @@
 import type { TypedDocumentNode } from "@graphql-typed-document-node/core";
 import { gql } from "urql";
 
-import type { ContentItem, Role } from "@/server/types";
-
-export type WorkspaceSummary = {
-  id: string;
-  name: string;
-  role: Role;
-  itemCount: number;
-};
-
-export type WorkspacesQueryResult = {
-  workspaces: WorkspaceSummary[];
-};
+import type { ContentItem } from "@/server/types";
+import type { WorkspaceSummary } from "@/shared/api/operations";
 
 export type WorkspaceContentQueryResult = {
   workspace: (WorkspaceSummary & { items: ContentItem[] }) | null;
 };
-
-export const WorkspacesDocument = gql`
-  query Workspaces {
-    workspaces {
-      id
-      name
-      role
-      itemCount
-    }
-  }
-` as TypedDocumentNode<WorkspacesQueryResult, Record<string, never>>;
 
 export const WorkspaceContentDocument = gql`
   query WorkspaceContent($workspaceId: ID!) {

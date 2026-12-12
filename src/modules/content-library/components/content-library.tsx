@@ -4,17 +4,17 @@ import { useQuery } from "@urql/next";
 import { TriangleAlert } from "lucide-react";
 import { Suspense, useCallback, useMemo } from "react";
 import { DEFAULT_QUERY_CONTEXT } from "@/shared/api/graphql";
+import { AppHeader } from "@/shared/components/app-header";
+import { WorkspaceSwitcher } from "@/shared/components/workspace-switcher";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { WorkspaceContentDocument } from "../api/operations";
 import { useContentFilters } from "../hooks/use-content-filters";
 import { applyContentFilters } from "../lib/filters";
 import { type ContentFilters, DEFAULT_CONTENT_FILTERS } from "../types";
-import { AppHeader } from "./app-header";
 import { ContentItem } from "./content-item";
 import { EmptyState } from "./empty-state";
 import { FilterBar } from "./filter-bar";
-import { WorkspaceSwitcher } from "./workspace-switcher";
 
 export function ContentLibrary({ workspaceId }: { workspaceId: string }) {
   const { filters, setFilters } = useContentFilters();

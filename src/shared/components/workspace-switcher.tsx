@@ -5,6 +5,8 @@ import { Check, ChevronsUpDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { DEFAULT_QUERY_CONTEXT } from "@/shared/api/graphql";
+import { WorkspacesDocument } from "@/shared/api/operations";
+import { roleLabel } from "@/shared/lib/content";
 import { Badge } from "@/shared/ui/badge";
 import {
   DropdownMenu,
@@ -14,8 +16,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import { WorkspacesDocument } from "../api/operations";
-import { roleLabel } from "../lib/filters";
 
 export function WorkspaceSwitcher({ workspaceId }: { workspaceId: string }) {
   const router = useRouter();
