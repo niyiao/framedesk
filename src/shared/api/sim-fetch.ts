@@ -23,8 +23,14 @@ export type SimLogEntry = {
   at: number;
 };
 
+// removeRule target: a rule is removed when its operationName matches and its
+// variables agree on every listed key — omitting variables removes every
+// rule for that operation.
+export type SimRuleTarget = Pick<SimRule, "operationName" | "variables">;
+
 export type SimHandle = {
   addRule: (rule: SimRule) => void;
+  removeRule: (target: SimRuleTarget) => void;
   clearRules: () => void;
   getRules: () => SimRule[];
   getLog: () => SimLogEntry[];
@@ -40,6 +46,21 @@ function addRule(rule: SimRule): void {
   simRules.push(rule);
   while (simRules.length > SIM_RULE_LIMIT) {
     simRules.shift();
+  }
+}
+
+function removeRule(target: SimRuleTarget): void {
+  for (let index = simRules.length - 1; index >= 0; index--) {
+    const rule = simRules[index];
+    if (rule.operationName !== target.operationName) {
+      continue;
+    }
+    const matches = Object.entries(target.variables ?? {}).every(
+      ([key, value]) => rule.variables?.[key] === value,
+    );
+    if (matches) {
+      simRules.splice(index, 1);
+    }
   }
 }
 
@@ -160,6 +181,7 @@ declare global {
 if (typeof window !== "undefined" && process.env.NODE_ENV === "development") {
   window.__framedeskSim = {
     addRule,
+    removeRule,
     clearRules: () => {
       simRules.length = 0;
     },

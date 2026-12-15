@@ -26,19 +26,19 @@ All failure modes are validated by e2e tests, they also generate the videos embe
 
 **Scenario A — delayed response from a workspace you've left**
 
-<video src="e2e/videos/scenario-a-workspace-switch.webm" controls></video>
+e2e/videos/scenario-a-workspace-switch.webm
 
 **Scenario B — owner demoted to editor mid-session**
 
-<video src="e2e/videos/scenario-b-permission-change.webm" controls></video>
+e2e/videos/scenario-b-permission-change.webm
 
 **Scenario C — publish confirmation lost in transit**
 
-<video src="e2e/videos/scenario-c-uncertain-mutation.webm" controls></video>
+e2e/videos/scenario-c-uncertain-mutation.webm
 
 **Scenario D — video stuck in processing**
 
-<video src="e2e/videos/scenario-d-processing-content.webm" controls></video>
+e2e/videos/scenario-d-processing-content.webm
 
 #### Reproducing
 
@@ -48,21 +48,14 @@ Start the seeded dev server and open http://127.0.0.1:3100:
 npm run dev:demo
 ```
 
-Scenarios A and C inject faults from the browser console via `window.__framedeskSim` (a dev-only wrapper around urql's fetch). Requests still reach the server — the fault only delays or withholds the response. Clean up with `window.__framedeskSim.clearRules()` when done.
+Scenarios A and C are armed from the Simulation panel (bottom-left; Cmd/Ctrl+K toggles it) — the toggles drive `window.__framedeskSim`, a dev-only wrapper around urql's fetch. Requests still reach the server; the fault only delays or withholds the response. The console handle stays available for custom faults (`window.__framedeskSim.addRule(...)`), and `window.__framedeskSim.clearRules()` wipes everything.
 
 **Scenario A — delayed response from a workspace you've left**
 
 1. Open `/workspace/ws-beacon` and wait for its content to load.
-2. In the console, delay Aperture's content response:
-   ```js
-   window.__framedeskSim.addRule({
-     operationName: "WorkspaceContent",
-     variables: { workspaceId: "ws-aperture" },
-     fault: { kind: "delay-response", delayMs: 4000 },
-   })
-   ```
+2. In the Simulation panel, check **Aperture Studios** under "Delayed content loading" — its content response will arrive 4 seconds late.
 3. Switch to Aperture Studios — a loading state shows while its request hangs.
-4. Within 4 seconds, switch to Cascade Films. When Aperture's late response finally lands, Cascade's content stays untouched — no stale-workspace leakage.
+4. Within 4 seconds, switch to Cascade Films. When Aperture's late response finally lands, Cascade's content stays untouched — no stale-workspace leakage. Uncheck Aperture Studios to end the scenario.
 
 **Scenario B — owner demoted to editor mid-session**
 
@@ -74,16 +67,9 @@ Scenarios A and C inject faults from the browser console via `window.__framedesk
 **Scenario C — publish confirmation lost in transit**
 
 1. Open `/workspace/ws-aperture/content/aperture-launch-article` (unpublished).
-2. In the console, drop the publish response:
-   ```js
-   window.__framedeskSim.addRule({
-     operationName: "PublishContentItem",
-     variables: { id: "aperture-launch-article" },
-     fault: { kind: "timeout", timeoutMs: 300 },
-   })
-   ```
+2. In the Simulation panel, check **Lost in transit** under "Publish confirmation" — the server processes the publish, but its response is dropped before reaching the client.
 3. Click "Save and publish". The UI reports an uncertain outcome ("We couldn't confirm the result of this action"), then refetches ground truth: the server had processed the publish, so the item shows Published — and it is never blindly retried (`window.__framedeskSim.getLog()` lists exactly one `PublishContentItem` entry).
-4. Unpublish to reset the item for the next run.
+4. Unpublish to reset the item, then uncheck **Lost in transit**.
 
 **Scenario D — video stuck in processing**
 

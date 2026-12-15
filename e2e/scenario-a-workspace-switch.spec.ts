@@ -2,13 +2,11 @@ import { expect, type Page, test } from "@playwright/test";
 
 import {
   APERTURE_TITLES,
-  addSimRule,
   getSimLog,
   SIM,
   switchToWorkspace,
+  togglePanelControl,
 } from "./sim";
-
-const DELAY_MS = 4000;
 
 async function expectNoApertureContent(page: Page) {
   for (const title of APERTURE_TITLES) {
@@ -24,12 +22,9 @@ test("scenario A: a delayed response from workspace A never reaches workspace B"
   await page.goto(`/workspace/${SIM.workspaces.beacon.id}`);
   await expect(page.getByText("Beacon Media asset 01")).toBeVisible();
 
-  // workspace A's content response will arrive 4s late
-  await addSimRule(page, {
-    operationName: "WorkspaceContent",
-    variables: { workspaceId: SIM.workspaces.aperture.id },
-    fault: { kind: "delay-response", delayMs: DELAY_MS },
-  });
+  // workspace A's content response will arrive 4s late, armed from the
+  // simulation panel — the same checkbox a reviewer uses in the browser
+  await togglePanelControl(page, SIM.workspaces.aperture.name);
 
   // switch to A — its content request is now pending behind the delay
   await switchToWorkspace(page, SIM.workspaces.aperture.name);

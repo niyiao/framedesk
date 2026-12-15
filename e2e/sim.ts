@@ -1,7 +1,7 @@
 import type { Page, PlaywrightTestArgs } from "@playwright/test";
 import { expect } from "@playwright/test";
 
-import type { SimLogEntry, SimRule } from "../src/shared/api/sim-fetch";
+import type { SimLogEntry } from "../src/shared/api/sim-fetch";
 
 // Workspace and item fixtures produced by FRAMEDESK_TEST_SEED=1
 // (see deterministicSeedDb in src/server/seed.ts — keep in sync).
@@ -39,9 +39,18 @@ export const APERTURE_TITLES = [
   ),
 ];
 
-export async function addSimRule(page: Page, rule: SimRule): Promise<void> {
-  await page.waitForFunction(() => window.__framedeskSim !== undefined);
-  await page.evaluate((r) => window.__framedeskSim?.addRule(r), rule);
+// the simulation panel (bottom-left) exposes scenarios A and C as tweakpane
+// checkbox rows; each row carries the workspace or fault name as its label.
+// tweakpane hides the raw input behind its drawn widget, so the label
+// wrapping the input is the visible, clickable toggle
+export async function togglePanelControl(
+  page: Page,
+  label: string,
+): Promise<void> {
+  await page
+    .locator("div.fixed .tp-lblv", { hasText: label })
+    .locator("label")
+    .click();
 }
 
 export async function getSimLog(page: Page): Promise<SimLogEntry[]> {

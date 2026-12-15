@@ -1,8 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { addSimRule, getSimLog, graphql, SIM } from "./sim";
-
-const TIMEOUT_MS = 300;
+import { getSimLog, graphql, SIM, togglePanelControl } from "./sim";
 
 // scoped to the controls article: Next's route announcer also has role=alert
 const actionAlert = (page: Page) =>
@@ -21,12 +19,9 @@ test("scenario C: a publish whose confirmation is lost is reconciled, not retrie
   await expect(page.getByText("Unpublished", { exact: true })).toBeVisible();
 
   // the server processes the publish, but its confirmation never reaches
-  // the client — the browser times out waiting for the response
-  await addSimRule(page, {
-    operationName: "PublishContentItem",
-    variables: { id: SIM.items.launchArticle.id },
-    fault: { kind: "timeout", timeoutMs: TIMEOUT_MS },
-  });
+  // the client — armed from the simulation panel's publish toggle, the
+  // same checkbox a reviewer uses in the browser
+  await togglePanelControl(page, "Lost in transit");
 
   await page.getByRole("button", { name: "Save and publish" }).click();
 
